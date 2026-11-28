@@ -56,6 +56,17 @@
 .station-button:hover{background:var(--bg)}.station-button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .station-actor,.station-title{display:block;line-height:1.3}.station-actor{font-size:.82rem;font-weight:650;color:var(--accent);padding-inline-end:3.65rem}.station-title{font-weight:750;margin-top:.2rem}
 @media(max-width:42rem){.journey .actor-flow li:nth-child(n){padding:0}.journey-stop{top:50%}}
+.journey{overflow-anchor:none}
+.journey .actor-flow .card{align-self:start;margin-top:0;padding:0 0 2.85rem;background:transparent;border:0;box-shadow:none;animation:none;min-width:0}
+.journey .actor-flow .card::before{z-index:1}
+.journey .station-button{position:relative;height:auto;min-height:4.5rem;background:var(--panel);border:1px solid var(--line);border-radius:.65rem}
+.journey [aria-current="step"] .station-button{border-color:var(--accent);box-shadow:inset .2rem 0 var(--accent)}
+.journey .journey-stop{top:calc(100% + 1.4rem)}
+.station-inspector{min-width:0;margin:2.85rem 0 -2.85rem;padding:.7rem;border:1px solid var(--line);border-radius:.55rem;background:var(--bg)}
+.station-inspector .actor-message{margin:0}.station-inspector .event-json{margin-bottom:0}
+.station-inspector summary{cursor:pointer;color:var(--accent)}
+.station-inspector pre{max-height:18rem;overflow:auto;border:1px solid var(--line)}
+@media(max-width:42rem){.journey .actor-flow .card{padding-bottom:2.6rem}.journey .journey-stop{top:calc(100% + 1.25rem)}.station-inspector{margin:2.6rem 0 -2.6rem;padding:.55rem}.station-inspector pre{max-height:13rem}}
 </style>
 <script>
 try {
@@ -97,14 +108,16 @@ try {
       </div>
     </div>
     <p class="actor-status" id="actor-status" role="status" hidden></p>
-    <p class="actor-message" id="actor-message" hidden></p>
-    <details class="event-json" id="actor-json" hidden>
+    <div class="station-inspector" id="station-inspector" hidden>
+    <p class="actor-message" id="actor-message"></p>
+    <details class="event-json" id="actor-json">
       <summary>Ver JSON simulado del mensaje</summary>
       <p>Ejemplo legible del contenido intercambiado en este paso.</p>
       <pre><code id="actor-json-code"></code></pre>
       <button class="theme" id="actor-copy" type="button">Copiar JSON</button>
       <p id="actor-copy-status" role="status"></p>
     </details>
+    </div>
     <div class="journey" id="journey">
       <svg class="journey-lines" aria-hidden="true" focusable="false">
         <polyline id="journey-track"></polyline>
@@ -464,6 +477,7 @@ const topologyParts = document.querySelectorAll('#fabric-topology [data-stage]')
 const journey = document.getElementById('journey');
 const transactionDot = document.getElementById('transaction-dot');
 const actorMessage = document.getElementById('actor-message');
+const stationInspector = document.getElementById('station-inspector');
 const actorJson = document.getElementById('actor-json');
 const actorJsonCode = document.getElementById('actor-json-code');
 const actorCopyStatus = document.getElementById('actor-copy-status');
@@ -500,6 +514,7 @@ const actorNext = document.getElementById('actor-next');
 let actorIndex = 0;
 let actorTimer;
 let dotAnimation;
+let journeySize;
 const ledger = document.getElementById('route-ledger');
 const worldState = document.getElementById('world-state');
 const ledgerStatus = document.getElementById('ledger-status');
@@ -533,6 +548,7 @@ function showLedger(committed) {
 function moveTransactionDot(index, animate, previous = index) {
   dotAnimation?.cancel();
   const bounds = journey.getBoundingClientRect();
+  journeySize = [bounds.width, bounds.height];
   const points = actorSteps.map(step => {
     const stop = step.querySelector('.journey-stop').getBoundingClientRect();
     return [stop.left - bounds.left + stop.width / 2, stop.top - bounds.top + stop.height / 2];
@@ -575,7 +591,10 @@ function showActorStep(index, animate = true) {
     part.classList.toggle('is-active', part.dataset.stage.split(' ').includes(String(index)));
   }
   actorSteps.forEach((step, position) => {
-    if (position === index) step.setAttribute('aria-current', 'step');
+    if (position === index) {
+      step.setAttribute('aria-current', 'step');
+      step.append(stationInspector);
+    }
     else step.removeAttribute('aria-current');
   });
   actorStatus.textContent = 'Paso ' + (index + 1) + ' de ' + actorSteps.length + ' · ' + actorSteps[index].querySelector('.station-title').textContent;
@@ -633,9 +652,8 @@ actorNext.addEventListener('click', () => {
 actorSteps.forEach((step, index) => {
   step.querySelector('.station-button').addEventListener('click', () => {
     stopActorPlayback();
-    showActorStep(index, false);
     actorJson.open = true;
-    actorMessage.scrollIntoView({block: 'nearest'});
+    showActorStep(index, false);
   });
 });
 document.getElementById('actor-copy').addEventListener('click', async () => {
@@ -657,12 +675,14 @@ scenario.addEventListener('change', () => {
   stopActorPlayback();
   showActorStep(0, false);
 });
+stationInspector.hidden = false;
 showActorStep(0, false);
-actorJson.hidden = false;
-new ResizeObserver(() => moveTransactionDot(actorIndex, false)).observe(journey);
+new ResizeObserver(() => {
+  const {width, height} = journey.getBoundingClientRect();
+  if (width !== journeySize[0] || height !== journeySize[1]) moveTransactionDot(actorIndex, false);
+}).observe(journey);
 reducedMotion.addEventListener('change', () => moveTransactionDot(actorIndex, false));
 transactionDot.hidden = false;
-actorMessage.hidden = false;
 document.getElementById('actor-controls').hidden = false;
 actorStatus.hidden = false;
 </script>
