@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 112" role="img" aria-labelledby="title">
+  <title id="title">Logotipo Nexblo</title>
+  <g transform="translate(8 8)">
+    <path d="M17 23h34v16h3a9 9 0 0 1 0 18h-3v16H17zM56 23h23v50H56V62a14 14 0 0 0 0-28z" fill="#285CCA"/>
+  </g>
+  <text x="119" y="76" font-family="system-ui, sans-serif" font-size="62" font-weight="750" letter-spacing="-3" fill="#142853">Nex<tspan fill="#285CCA">blo</tspan></text>
+</svg>
