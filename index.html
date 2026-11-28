@@ -81,6 +81,9 @@ body{font-family:"Montserrat Alternates",system-ui,sans-serif;letter-spacing:.01
 .journey-lines .journey-progress{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--accent) 68%,transparent))}
 .journey [aria-current="step"] .journey-stop{outline:2px solid var(--accent);outline-offset:4px}
 .demo-unavailable{font:inherit;font-weight:750;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:not-allowed}.demo-unavailable:focus-visible{outline:2px solid var(--accent);outline-offset:3px}#demo-status{color:var(--accent);font-weight:700}
+.floating-playback{position:fixed;z-index:10;right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));min-height:3rem;border:1px solid var(--accent);border-radius:2rem;background:var(--accent);color:var(--bg);font:inherit;font-weight:750;padding:.65rem 1.05rem;box-shadow:0 3px 14px color-mix(in srgb,var(--ink) 24%,transparent);cursor:pointer}
+.floating-playback:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+@media(min-width:42.001rem){.floating-playback{display:none}}
 </style>
 <script>
 try {
@@ -122,6 +125,7 @@ try {
       </div>
     </div>
     <p class="actor-status" id="actor-status" role="status" hidden></p>
+    <button class="floating-playback" id="actor-play-floating" type="button" aria-controls="journey" hidden>Pausar recorrido</button>
     <div class="station-inspector" id="station-inspector" hidden>
     <p class="actor-message" id="actor-message"></p>
     <details class="event-json" id="actor-json">
@@ -490,12 +494,15 @@ const routes = [
 ];
 const actorStatus = document.getElementById('actor-status');
 const actorPlay = document.getElementById('actor-play');
+const floatingPlay = document.getElementById('actor-play-floating');
 const actorPrev = document.getElementById('actor-prev');
 const actorNext = document.getElementById('actor-next');
 let actorIndex = 0;
 let actorTimer;
 let followFrame;
 const mobileJourney = matchMedia('(max-width: 42rem)');
+let originalPlayVisible = true;
+let playbackPaused = false;
 let dotAnimation;
 let progressAnimation;
 let journeySize;
@@ -642,19 +649,29 @@ function followTransactionDot() {
   followFrame = requestAnimationFrame(followTransactionDot);
 }
 
-function stopActorPlayback() {
+function updatePlaybackControls() {
+  const playing = actorTimer !== undefined;
+  const label = playing ? 'Pausar recorrido' : playbackPaused ? 'Reanudar recorrido'
+    : actorIndex === actorSteps.length - 1 ? 'Repetir recorrido' : 'Reproducir recorrido';
+  actorPlay.textContent = label;
+  floatingPlay.textContent = label;
+  floatingPlay.hidden = !mobileJourney.matches || !(!originalPlayVisible && (playing || playbackPaused));
+}
+
+function stopActorPlayback(paused = false) {
   clearInterval(actorTimer);
   actorTimer = undefined;
+  playbackPaused = paused;
   if (followFrame !== undefined) cancelAnimationFrame(followFrame);
   followFrame = undefined;
-  actorPlay.textContent = actorIndex === actorSteps.length - 1 ? 'Repetir recorrido' : 'Reproducir recorrido';
+  updatePlaybackControls();
 }
 
 actorPlay.addEventListener('click', () => {
   if (actorTimer !== undefined) {
     dotAnimation?.pause();
     progressAnimation?.pause();
-    stopActorPlayback();
+    stopActorPlayback(true);
     return;
   }
   stationInspector.hidden = false;
@@ -662,16 +679,23 @@ actorPlay.addEventListener('click', () => {
     dotAnimation.play();
     progressAnimation.play();
   } else {
-    showActorStep(actorIndex === actorSteps.length - 1 ? 0 : actorIndex);
+    showActorStep(!playbackPaused && actorIndex === actorSteps.length - 1 ? 0 : actorIndex);
   }
-  actorPlay.textContent = 'Pausar recorrido';
+  playbackPaused = false;
   actorTimer = setInterval(() => {
     if (actorIndex === actorSteps.length - 1) stopActorPlayback();
     else showActorStep(actorIndex + 1);
   }, 2600);
+  updatePlaybackControls();
   if (mobileJourney.matches) followFrame = requestAnimationFrame(followTransactionDot);
 });
+floatingPlay.addEventListener('click', () => actorPlay.click());
+new IntersectionObserver(([entry]) => {
+  originalPlayVisible = entry.intersectionRatio >= .99;
+  updatePlaybackControls();
+}, {threshold: [0, .99]}).observe(actorPlay);
 mobileJourney.addEventListener('change', () => {
+  updatePlaybackControls();
   if (actorTimer !== undefined && mobileJourney.matches && followFrame === undefined) {
     followFrame = requestAnimationFrame(followTransactionDot);
   }
