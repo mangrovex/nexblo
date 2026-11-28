@@ -46,6 +46,11 @@
 .channel-track::after{content:'';position:absolute;width:.55rem;height:.55rem;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--accent)}
 .channel-corridor{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}
 .channel-corridor polyline{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.journey{position:relative;margin:1.75rem 0}.journey-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.journey-lines polyline{fill:none;stroke:var(--line);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.journey-lines .journey-progress{stroke:var(--accent)}
+.journey .actor-flow{position:relative;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem clamp(2.3rem,9vw,7rem);padding:0 clamp(1rem,6vw,4rem);counter-reset:station}.journey .actor-flow .card{counter-increment:station;margin-top:2.6rem;padding-top:1.8rem}.journey .actor-flow .card::before{content:'Paso ' counter(station);inset-inline-end:.8rem}.journey-stop{position:absolute;top:-2.6rem;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:2.55rem;height:2.55rem;color:var(--accent);background:var(--bg);border:2px solid var(--accent);border-radius:50%;font-size:1.2rem;font-weight:800}.journey [aria-current="step"] .journey-stop{box-shadow:0 0 0 4px var(--panel)}
+.journey .actor-flow li:nth-child(1){grid-area:1/1}.journey .actor-flow li:nth-child(2){grid-area:1/2}.journey .actor-flow li:nth-child(3){grid-area:2/2}.journey .actor-flow li:nth-child(4){grid-area:2/1}.journey .actor-flow li:nth-child(5){grid-area:3/1}.journey .actor-flow li:nth-child(6){grid-area:3/2}.journey .transaction-dot{width:.65rem;height:.65rem;margin:-.325rem}
+.technical-topology summary{cursor:pointer;color:var(--accent);font-weight:700}.technical-topology .fabric-topology{grid-template-rows:auto auto;padding:0;margin-top:1rem}
+@media(max-width:42rem){.journey .actor-flow{grid-template-columns:1fr;padding:0 0 0 2.6rem;gap:.8rem}.journey .actor-flow li:nth-child(n){grid-area:auto;margin-top:0;padding-top:1.8rem}.journey-stop{left:-1.35rem;top:2rem;width:2rem;height:2rem;font-size:1rem}.technical-topology .fabric-topology{grid-template-rows:repeat(4,auto)}}
 </style>
 <script>
 try {
@@ -77,13 +82,58 @@ try {
   <div id="actores">
     <h3>Actores y recorrido de una transacción</h3>
     <p>Ejemplo ilustrativo de la recepción del lote CAM-031. El contrato inteligente (chaincode) se ejecuta en los nodos de Fabric. Lo que viaja es la propuesta y, tras recibir los endosos, la transacción firmada.</p>
-    <div class="topology-frame">
-    <h4>Topología de la red de ejemplo</h4>
-    <div class="fabric-topology" id="fabric-topology">
-      <svg class="topology-links" id="topology-links" aria-hidden="true" focusable="false">
-        <g id="topology-connections"></g>
-        <polyline class="current-route" id="topology-current"></polyline>
+    <div id="actor-controls" hidden>
+      <label for="actor-scenario">Resultado de la validación</label>
+      <select class="theme actor-scenario" id="actor-scenario"><option value="valid">Transacción válida</option><option value="invalid">Transacción inválida · conflicto de versión</option></select>
+      <div class="actor-controls">
+      <button class="theme" type="button" id="actor-play">Reproducir recorrido</button>
+      <button class="theme" type="button" id="actor-prev">Anterior</button>
+      <button class="theme" type="button" id="actor-next">Siguiente</button>
+      </div>
+    </div>
+    <p class="actor-status" id="actor-status" role="status" hidden></p>
+    <p class="actor-message" id="actor-message" hidden></p>
+    <details class="event-json" id="actor-json" hidden>
+      <summary>Ver JSON simulado del mensaje</summary>
+      <p>Ejemplo legible del contenido intercambiado en este paso.</p>
+      <pre><code id="actor-json-code"></code></pre>
+      <button class="theme" id="actor-copy" type="button">Copiar JSON</button>
+      <p id="actor-copy-status" role="status"></p>
+    </details>
+    <div class="journey" id="journey">
+      <svg class="journey-lines" aria-hidden="true" focusable="false">
+        <polyline id="journey-track"></polyline>
+        <polyline id="journey-progress" class="journey-progress"></polyline>
       </svg>
+      <span class="transaction-dot" id="transaction-dot" aria-hidden="true" hidden></span>
+    <ol class="actor-flow" id="actor-flow">
+      <li class="card"><span class="journey-stop" aria-hidden="true">▣</span><p class="kicker">Planta procesadora · Odoo</p><h3>Confirma la recepción</h3><p>La planta recibe el camarón del productor, registra la recepción y conserva el certificado en Odoo.</p></li>
+      <li class="card"><span class="journey-stop" aria-hidden="true">⇄</span><p class="kicker">Conector Nexblo · Gateway</p><h3>Envía la propuesta</h3><p>El conector firma una propuesta con la identidad de la planta. Incluye el lote, el tipo de evento y la huella del certificado.</p></li>
+      <li class="card"><span class="journey-stop" aria-hidden="true">✓</span><p class="kicker">Organizaciones que endosan</p><h3>Ejecutan el chaincode</h3><p>Los nodos requeridos por la política simulan el cambio y firman el resultado. En este paso el registro aún conserva su estado anterior.</p></li>
+      <li class="card"><span class="journey-stop" aria-hidden="true">▦</span><p class="kicker">Servicio de ordenamiento</p><h3>Forma un bloque</h3><p>El conector firma la transacción endosada y la entrega a Gateway. El servicio de ordenamiento la agrupa en un bloque y lo distribuye.</p></li>
+      <li class="card"><span class="journey-stop" aria-hidden="true">▤</span><p class="kicker">Nodos del canal</p><h3>Validan y registran</h3><p>Los nodos comprueban los endosos y la consistencia de los datos. Si la transacción es válida, el evento pasa a formar parte del historial consultable.</p></li>
+      <li class="card"><span class="journey-stop" aria-hidden="true">⌕</span><p class="kicker">Comprador o auditor</p><h3>Consulta la evidencia</h3><p>Con acceso autorizado, revisa el historial del lote y compara la huella registrada con la del certificado que recibió.</p></li>
+    </ol>
+    </div>
+      <div class="topology-node topology-ledger" id="route-ledger">
+        <h4><span class="topology-icon" aria-hidden="true">▤</span>Ledger del canal · copia en cada peer</h4>
+        <div class="ledger-parts">
+          <div class="ledger-part"><strong>World State</strong><p id="world-state">CAM-031 · En traslado a la planta</p></div>
+          <div class="ledger-part"><strong>Cadena de bloques</strong><p class="ledger-blocks"><span>Bloque 40</span><span aria-hidden="true">→</span><span>Bloque 41</span><span id="ledger-connector" aria-hidden="true" hidden>→</span><button id="ledger-new-block" type="button" aria-expanded="false" aria-controls="block-inspector" hidden>Bloque 42</button></p></div>
+        </div>
+        <p id="ledger-status" role="status">Estado del ejemplo antes de validar la recepción.</p>
+        <div class="block-inspector" id="block-inspector" hidden>
+          <h5>Bloque 42 · Comparación simulada de CAM-031</h5>
+          <p>ID de la transacción <code id="block-tx-id"></code></p>
+          <div class="block-compare">
+            <article id="block-valid"><strong>Transacción válida</strong><dl><dt>Código de validación</dt><dd><code>VALID</code></dd><dt>World State antes</dt><dd>En traslado a la planta</dd><dt>World State después</dt><dd>Recepción y congelación confirmadas</dd></dl></article>
+            <article id="block-invalid"><strong>Transacción inválida</strong><dl><dt>Código de validación</dt><dd><code>MVCC_READ_CONFLICT</code></dd><dt>World State antes</dt><dd>En traslado a la planta</dd><dt>World State después</dt><dd>En traslado a la planta</dd></dl></article>
+          </div>
+        </div>
+      </div>
+    <details class="topology-frame technical-topology">
+    <summary>Ver componentes de la red</summary>
+    <div class="fabric-topology" id="fabric-topology">
       <div class="topology-node topology-producer" data-stage="2 4">
         <h4><span class="topology-icon" aria-hidden="true">▦</span>Productor acuícola</h4>
         <div class="component-flow">
@@ -111,53 +161,9 @@ try {
           <p class="component-identity"><strong>MSP</strong> define las identidades del servicio de ordenamiento.</p>
         </div>
       </div>
-      <div class="topology-node topology-ledger" id="route-ledger">
-        <h4><span class="topology-icon" aria-hidden="true">▤</span>Ledger del canal · copia en cada peer</h4>
-        <div class="ledger-parts">
-          <div class="ledger-part"><strong>World State</strong><p id="world-state">CAM-031 · En traslado a la planta</p></div>
-          <div class="ledger-part"><strong>Cadena de bloques</strong><p class="ledger-blocks"><span>Bloque 40</span><span aria-hidden="true">→</span><span>Bloque 41</span><span id="ledger-connector" aria-hidden="true" hidden>→</span><button id="ledger-new-block" type="button" aria-expanded="false" aria-controls="block-inspector" hidden>Bloque 42</button></p></div>
-        </div>
-        <p id="ledger-status" role="status">Estado del ejemplo antes de validar la recepción.</p>
-        <div class="block-inspector" id="block-inspector" hidden>
-          <h5>Bloque 42 · Comparación simulada de CAM-031</h5>
-          <p>ID de la transacción <code id="block-tx-id"></code></p>
-          <div class="block-compare">
-            <article id="block-valid"><strong>Transacción válida</strong><dl><dt>Código de validación</dt><dd><code>VALID</code></dd><dt>World State antes</dt><dd>En traslado a la planta</dd><dt>World State después</dt><dd>Recepción y congelación confirmadas</dd></dl></article>
-            <article id="block-invalid"><strong>Transacción inválida</strong><dl><dt>Código de validación</dt><dd><code>MVCC_READ_CONFLICT</code></dd><dt>World State antes</dt><dd>En traslado a la planta</dd><dt>World State después</dt><dd>En traslado a la planta</dd></dl></article>
-          </div>
-        </div>
-      </div>
-      <svg class="channel-corridor" aria-hidden="true" focusable="false"><g id="channel-corridor"></g></svg>
-      <span class="transaction-dot" id="transaction-dot" aria-hidden="true" hidden></span>
-    </div>
     </div>
     <p>Los peers conservan una copia del registro del canal. El MSP define qué identidades reconoce cada organización.</p>
-    <div id="actor-controls" hidden>
-      <label for="actor-scenario">Resultado de la validación</label>
-      <select class="theme actor-scenario" id="actor-scenario"><option value="valid">Transacción válida</option><option value="invalid">Transacción inválida · conflicto de versión</option></select>
-      <div class="actor-controls">
-      <button class="theme" type="button" id="actor-play">Reproducir recorrido</button>
-      <button class="theme" type="button" id="actor-prev">Anterior</button>
-      <button class="theme" type="button" id="actor-next">Siguiente</button>
-      </div>
-    </div>
-    <p class="actor-status" id="actor-status" role="status" hidden></p>
-    <p class="actor-message" id="actor-message" hidden></p>
-    <details class="event-json" id="actor-json" hidden>
-      <summary>Ver JSON simulado del mensaje</summary>
-      <p>Ejemplo legible del contenido intercambiado en este paso.</p>
-      <pre><code id="actor-json-code"></code></pre>
-      <button class="theme" id="actor-copy" type="button">Copiar JSON</button>
-      <p id="actor-copy-status" role="status"></p>
     </details>
-    <ol class="actor-flow" id="actor-flow">
-      <li class="card"><p class="kicker">Planta procesadora · Odoo</p><h3>Confirma la recepción</h3><p>La planta recibe el camarón del productor, registra la recepción y conserva el certificado en Odoo.</p></li>
-      <li class="card"><p class="kicker">Conector Nexblo · Gateway</p><h3>Envía la propuesta</h3><p>El conector firma una propuesta con la identidad de la planta. Incluye el lote, el tipo de evento y la huella del certificado.</p></li>
-      <li class="card"><p class="kicker">Organizaciones que endosan</p><h3>Ejecutan el chaincode</h3><p>Los nodos requeridos por la política simulan el cambio y firman el resultado. En este paso el registro aún conserva su estado anterior.</p></li>
-      <li class="card"><p class="kicker">Servicio de ordenamiento</p><h3>Forma un bloque</h3><p>El conector firma la transacción endosada y la entrega a Gateway. El servicio de ordenamiento la agrupa en un bloque y lo distribuye.</p></li>
-      <li class="card"><p class="kicker">Nodos del canal</p><h3>Validan y registran</h3><p>Los nodos comprueban los endosos y la consistencia de los datos. Si la transacción es válida, el evento pasa a formar parte del historial consultable.</p></li>
-      <li class="card"><p class="kicker">Comprador o auditor</p><h3>Consulta la evidencia</h3><p>Con acceso autorizado, revisa el historial del lote y compara la huella registrada con la del certificado que recibió.</p></li>
-    </ol>
     <p><a href="https://hyperledger-fabric.readthedocs.io/en/latest/gateway.html">Documentación de Fabric Gateway</a></p>
   </div>
 </section>
@@ -450,17 +456,14 @@ if (requestedLot) {
 <script>
 const actorSteps = [...document.querySelectorAll('#actor-flow li')];
 const topologyParts = document.querySelectorAll('#fabric-topology [data-stage]');
-const topology = document.getElementById('fabric-topology');
+const journey = document.getElementById('journey');
 const transactionDot = document.getElementById('transaction-dot');
 const actorMessage = document.getElementById('actor-message');
 const actorJson = document.getElementById('actor-json');
 const actorJsonCode = document.getElementById('actor-json-code');
 const actorCopyStatus = document.getElementById('actor-copy-status');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const channel = '.topology-channel';
-const topologyPorts = ['#route-odoo', '#route-gateway', '#route-peer-exportador', '#route-peer-productor', '#route-orderer', '#route-ledger'];
 function gatewaySelector() { return '#route-gateway'; }
-const gateway = '#route-gateway';
 const demoLot = 'CAM-031';
 const demoReception = lotEvents.get(demoLot).find(event => event.tipoEvento === 'recepcion_y_congelacion');
 const receptionData = {tipoEvento: demoReception.tipoEvento, fecha: demoReception.fecha, organizacion: demoReception.organizacion};
@@ -468,7 +471,7 @@ const certificateHash = lots.get(demoLot).hash;
 const txId = demoReception.idTransaccion;
 const endorsements = [
   {organizacion: 'Planta procesadora', firma: 'firma-simulada-planta'},
-  {organizacion: 'Productor acuícola', firma: 'firma-simulada-productor'},
+  {organizacion: 'Productor acuícola', firma: 'firma-simulada-productor',
 ];
 const actorPayloads = [
   {tipoMensaje: 'evento_odoo', desde: 'Odoo', hacia: 'Conector Nexblo', evento: receptionData},
@@ -479,12 +482,12 @@ const actorPayloads = [
   {tipoMensaje: 'consulta_y_respuesta', solicitud: {desde: 'Comprador autorizado', hacia: 'Peer vía Gateway', consulta: 'historial_lote'}, respuesta: {desde: 'Peer vía Gateway', hacia: 'Comprador autorizado', eventos: lotEvents.get(demoLot), sha256Certificado: certificateHash}},
 ];
 const routes = [
-  {points: ['#route-odoo', gateway], message: 'Odoo → conector Nexblo: evento de recepción de CAM-031. El conector prepara la huella SHA-256 y el PDF permanece fuera de Fabric.'},
-  {points: [gateway, channel, '#route-peer-exportador'], message: 'Nexblo → Gateway → peer: propuesta firmada con el lote, el tipo de evento y la huella del certificado.'},
-  {points: [gateway, channel, '#route-peer-productor', channel, '#route-peer-exportador', channel, gateway], message: 'Peers endosantes → Gateway: respuesta de la simulación, con las lecturas, escrituras propuestas y firmas de endoso.'},
-  {points: [gateway, channel, '#route-orderer'], message: 'Gateway → orderer: transacción firmada por el cliente con los endosos requeridos.'},
-  {points: ['#route-orderer', channel, '#route-peer-exportador', channel, '#route-peer-productor', channel, '#route-ledger'], message: 'Los peers verifican los endosos y las versiones de los datos. En este ejemplo, agregan el bloque 42 a la cadena y actualizan el World State de CAM-031.'},
-  {points: [gateway, channel, '#route-peer-exportador', channel, gateway], message: 'Consulta del comprador: se solicita el historial de CAM-031 y se devuelve la evidencia registrada, incluida su huella.'},
+  'Odoo → conector Nexblo: evento de recepción de CAM-031. El conector prepara la huella SHA-256 y el PDF permanece fuera de Fabric.',
+  'Nexblo → Gateway → peer: propuesta firmada con el lote, el tipo de evento y la huella del certificado.',
+  'Peers endosantes → Gateway: respuesta de la simulación, con las lecturas, escrituras propuestas y firmas de endoso.',
+  'Gateway → orderer: transacción firmada por el cliente con los endosos requeridos.',
+  'Los peers verifican los endosos y las versiones de los datos. En este ejemplo, agregan el bloque 42 a la cadena y actualizan el World State de CAM-031.',
+  'Consulta del comprador: se solicita el historial de CAM-031 y se devuelve la evidencia registrada, incluida su huella.',
 ];
 const actorStatus = document.getElementById('actor-status');
 const actorPlay = document.getElementById('actor-play');
@@ -493,9 +496,6 @@ const actorNext = document.getElementById('actor-next');
 let actorIndex = 0;
 let actorTimer;
 let dotAnimation;
-const connectionLayer = document.getElementById('topology-connections');
-const currentRoute = document.getElementById('topology-current');
-const channelCorridor = document.getElementById('channel-corridor');
 const ledger = document.getElementById('route-ledger');
 const worldState = document.getElementById('world-state');
 const ledgerStatus = document.getElementById('ledger-status');
@@ -526,113 +526,37 @@ function showLedger(committed) {
     : 'Bloque 42 incorporado. World State actualizado.';
   if (ledgerStatus.textContent !== status) ledgerStatus.textContent = status;
 }
-const connections = new Map();
-for (const {points} of routes) {
-  for (let i = 1; i < points.length; i++) {
-    const endpoints = [points[i - 1], points[i]].sort();
-    const key = endpoints.join('|');
-    if (connections.has(key)) continue;
-    const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-    connectionLayer.append(line);
-    connections.set(key, {endpoints, line});
-  }
-}
-
-function moveTransactionDot(index, animate) {
+function moveTransactionDot(index, animate, previous = index) {
   dotAnimation?.cancel();
-  const bounds = topology.getBoundingClientRect();
-  const stacked = matchMedia('(max-width: 42rem)').matches;
-  const channelBounds = topology.querySelector(channel).getBoundingClientRect();
-  const track = document.getElementById('channel-track').getBoundingClientRect();
-  const channelCenter = [
-    track.left - bounds.left + track.width / 2,
-    track.top - bounds.top + track.height / 2,
-  ];
-  const anchors = new Map([...new Set(routes.flatMap(route => route.points))].map(selector => {
-    if (selector === channel) return [selector, channelCenter];
-    const element = topology.querySelector(selector);
-    const point = element.getBoundingClientRect();
-    const card = element.closest('.topology-node').getBoundingClientRect();
-    const y = point.top - bounds.top + point.height / 2;
-    if (stacked) return [selector, [card.left - bounds.left, y]];
-    if (selector === '#route-ledger') {
-      return [selector, [card.left + card.width / 2 - bounds.left, card.top - bounds.top]];
+  const bounds = journey.getBoundingClientRect();
+  const points = actorSteps.map(step => {
+    const stop = step.querySelector('.journey-stop').getBoundingClientRect();
+    return [stop.left - bounds.left + stop.width / 2, stop.top - bounds.top + stop.height / 2];
+  });
+  const svgPoints = values => values.map(point => point.join(',')).join(' ');
+  const mobile = matchMedia('(max-width: 42rem)').matches;
+  const segments = points.slice(1).map((end, i) => {
+    const start = points[i];
+    if (!mobile && (i === 1 || i === 3)) {
+      const outside = i === 1 ? bounds.width - 5 : 5;
+      return [start, [outside, start[1]], [outside, end[1]], end];
     }
-    return [selector, [(selector === '#route-orderer' ? card.left : card.right) - bounds.left, y]];
-  }));
-  function channelPort(other) {
-    if (stacked) return [channelBounds.left - bounds.left, channelCenter[1]];
-    if (other === '#route-ledger') return [channelCenter[0], channelBounds.bottom - bounds.top];
-    const edge = other === '#route-orderer' ? channelBounds.right : channelBounds.left;
-    return [edge - bounds.left, channelCenter[1]];
-  }
-  function segment(from, to) {
-    if (from === channel || to === channel) {
-      const other = from === channel ? to : from;
-      const [x, y] = anchors.get(other);
-      const port = channelPort(other);
-      const [px, py] = port;
-      let path;
-      if (stacked) {
-        const lane = 3 + 4 * topologyPorts.indexOf(other);
-        path = [[x, y], [lane, y], [lane, py], port];
-      } else if (other === '#route-ledger') {
-        const level = (y + py) / 2;
-        path = [[x, y], [x, level], [px, level], port];
-      } else {
-        const lane = px + (other === '#route-orderer' ? 10 : -5 - 6 * topologyPorts.indexOf(other));
-        path = [[x, y], [lane, y], [lane, py], port];
-      }
-      path.push(channelCenter);
-      return from === channel ? path.reverse() : path;
+    return [start, end];
+  });
+  const through = count => [points[0], ...segments.slice(0, count).flatMap(segment => segment.slice(1))];
+  document.getElementById('journey-track').setAttribute('points', svgPoints(through(segments.length)));
+  document.getElementById('journey-progress').setAttribute('points', svgPoints(through(index)));
+  const position = ([x, y]) => ({transform: 'translate(' + x + 'px,' + y + 'px)'});
+  transactionDot.style.transform = position(points[index]).transform;
+  if (animate && Math.abs(previous - index) === 1 && !reducedMotion.matches) {
+    const route = segments[Math.min(previous, index)].slice();
+    if (previous > index) route.reverse();
+    const distances = [0];
+    for (let i = 1; i < route.length; i++) {
+      distances.push(distances[i - 1] + Math.hypot(route[i][0] - route[i - 1][0], route[i][1] - route[i - 1][1]));
     }
-    const [x1, y1] = anchors.get(from);
-    const [x2, y2] = anchors.get(to);
-    if (stacked) {
-      const port = from === channel ? to : to === channel ? from : '#route-odoo';
-      const lane = 3 + 4 * topologyPorts.indexOf(port);
-      return [[x1, y1], [lane, y1], [lane, y2], [x2, y2]];
-    }
-    if (x1 === x2) return [[x1, y1], [x2, y2]];
-    const middle = (x1 + x2) / 2;
-    return [[x1, y1], [middle, y1], [middle, y2], [x2, y2]];
-  }
-  const svgPoints = points => points.map(point => point.join(',')).join(' ');
-  for (const {endpoints, line} of connections.values()) {
-    line.setAttribute('points', svgPoints(segment(...endpoints)));
-  }
-  const waypoints = routes[index].points;
-  channelCorridor.replaceChildren();
-  const activePorts = new Set();
-  for (let i = 1; i < waypoints.length; i++) {
-    if (waypoints[i - 1] === channel) activePorts.add(waypoints[i]);
-    if (waypoints[i] === channel) activePorts.add(waypoints[i - 1]);
-  }
-  for (const other of activePorts) {
-    const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-    line.setAttribute('points', svgPoints([channelPort(other), channelCenter]));
-    channelCorridor.append(line);
-    for (const [x, y] of [channelPort(other), anchors.get(other)]) {
-      const port = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      port.setAttribute('class', 'connection-port');
-      port.setAttribute('cx', x);
-      port.setAttribute('cy', y);
-      port.setAttribute('r', 3);
-      channelCorridor.append(port);
-    }
-  }
-  const points = [anchors.get(waypoints[0])];
-  for (let i = 1; i < waypoints.length; i++) points.push(...segment(waypoints[i - 1], waypoints[i]).slice(1));
-  currentRoute.setAttribute('points', svgPoints(points));
-  const distance = [0];
-  for (let i = 1; i < points.length; i++) {
-    distance.push(distance[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
-  }
-  const total = distance.at(-1);
-  const frames = points.map(([x, y], i) => ({transform: 'translate(' + x + 'px,' + y + 'px)', offset: total ? distance[i] / total : i / (points.length - 1)}));
-  transactionDot.style.transform = frames.at(-1).transform;
-  if (animate && !reducedMotion.matches) {
-    dotAnimation = transactionDot.animate(frames, {duration: 2100, easing: 'linear'});
+    const frames = route.map((point, i) => ({...position(point), offset: distances[i] / distances.at(-1)}));
+    dotAnimation = transactionDot.animate(frames, {duration: 1450, easing: 'linear'});
     if (index === 4) dotAnimation.onfinish = () => showLedger(true);
   } else if (index === 4) {
     showLedger(true);
@@ -640,6 +564,7 @@ function moveTransactionDot(index, animate) {
 }
 
 function showActorStep(index, animate = true) {
+  const previous = actorIndex;
   actorIndex = index;
   showLedger(index > 4);
   for (const part of topologyParts) {
@@ -653,7 +578,7 @@ function showActorStep(index, animate = true) {
   const invalid = invalidScenario();
   actorMessage.textContent = invalid && index === 4
     ? 'Los peers detectan que la versión leída ya cambió. Conservan la transacción en el bloque 42 con el código MVCC_READ_CONFLICT. El World State se mantiene.'
-    : invalid && index === 5 ? 'La consulta devuelve el estado anterior del lote: en traslado a la planta.' : routes[index].message;
+    : invalid && index === 5 ? 'La consulta devuelve el estado anterior del lote: en traslado a la planta.' : routes[index];
   const payload = {...actorPayloads[index]};
   if (index === 4) {
     payload.validacionPeer = {codigo: invalid ? 'MVCC_READ_CONFLICT' : 'VALID', versionLeida: 1, versionActual: invalid ? 2 : 1, aplicaCambiosWorldState: !invalid};
@@ -668,7 +593,7 @@ function showActorStep(index, animate = true) {
   }
   actorJsonCode.textContent = JSON.stringify({simulado: true, lote: demoLot, ...payload}, null, 2);
   actorCopyStatus.textContent = '';
-  moveTransactionDot(index, animate);
+  moveTransactionDot(index, animate, previous);
   actorPrev.disabled = index === 0;
   actorNext.disabled = index === actorSteps.length - 1;
 }
@@ -722,7 +647,7 @@ scenario.addEventListener('change', () => {
 });
 showActorStep(0, false);
 actorJson.hidden = false;
-new ResizeObserver(() => moveTransactionDot(actorIndex, false)).observe(topology);
+new ResizeObserver(() => moveTransactionDot(actorIndex, false)).observe(journey);
 reducedMotion.addEventListener('change', () => moveTransactionDot(actorIndex, false));
 transactionDot.hidden = false;
 actorMessage.hidden = false;
