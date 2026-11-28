@@ -14,6 +14,8 @@
 .demo{margin-top:1.5rem}.demo input,.demo select{display:block;max-width:100%;margin:.35rem 0 .8rem;padding:.5rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:.35rem;font:inherit}.demo button{font:inherit;font-weight:750;border:0;cursor:pointer}.demo :focus-visible{outline:2px solid var(--accent);outline-offset:4px}.demo code{overflow-wrap:anywhere}
 .fabric-event{border:1px solid var(--line);border-radius:.35rem;padding:.55rem .75rem}.fabric-event summary{cursor:pointer;color:var(--ink);font-weight:650}.fabric-event dl{display:grid;grid-template-columns:minmax(8rem,max-content) minmax(0,1fr);gap:.3rem .75rem}.fabric-event dd{margin:0;overflow-wrap:anywhere}.fabric-event dt{font-weight:650}@media(max-width:36rem){.fabric-event dl{grid-template-columns:1fr}.fabric-event dd+dt{margin-top:.45rem}}
 .event-json{margin-top:.75rem;padding-top:.6rem;border-top:1px solid var(--line)}.event-json pre{padding:.75rem;background:var(--bg);border-radius:.35rem;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}.event-json [role="status"]{margin:.5rem 0 0}
+.actor-controls{display:flex;flex-wrap:wrap;gap:.6rem;margin-block:1rem}.actor-controls button{font:inherit}.actor-controls button:disabled{opacity:.55;cursor:default}.actor-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;padding:0;list-style:none}.actor-flow [aria-current="step"]{border-color:var(--accent);box-shadow:inset .25rem 0 var(--accent);animation:actor-highlight .45s ease-out}.actor-flow .kicker{margin-top:0}.actor-flow .card{position:relative}.actor-flow .card::before{content:counter(list-item);position:absolute;inset-block-start:.6rem;inset-inline-end:.75rem;color:var(--muted);font-size:.9rem}.actor-status{min-height:1.7em}@keyframes actor-highlight{from{box-shadow:inset .65rem 0 var(--accent)}to{box-shadow:inset .25rem 0 var(--accent)}}@media(max-width:48rem){.actor-flow{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.actor-flow [aria-current="step"]{animation:none}}
+.actor-controls[hidden]{display:none}
 </style>
 <script>
 try {
@@ -42,6 +44,25 @@ try {
     </ol>
   </figure>
   <p>Los archivos originales y los datos personales se conservan fuera del registro compartido.</p>
+  <div id="actores">
+    <h3>Actores y recorrido de una transacción</h3>
+    <p>Ejemplo ilustrativo de la recepción del lote CAC-024. El contrato inteligente (chaincode) se ejecuta en los nodos de Fabric. Lo que viaja es la propuesta y, tras recibir los endosos, la transacción firmada.</p>
+    <div class="actor-controls" id="actor-controls" hidden>
+      <button class="theme" type="button" id="actor-play">Reproducir recorrido</button>
+      <button class="theme" type="button" id="actor-prev">Anterior</button>
+      <button class="theme" type="button" id="actor-next">Siguiente</button>
+    </div>
+    <p class="actor-status" id="actor-status" role="status" hidden></p>
+    <ol class="actor-flow" id="actor-flow">
+      <li class="card"><p class="kicker">Exportador · Odoo</p><h3>Confirma la recepción</h3><p>El exportador recibe el lote del productor, registra la recepción y conserva el certificado en Odoo.</p></li>
+      <li class="card"><p class="kicker">Conector Nexblo · Gateway</p><h3>Envía la propuesta</h3><p>El conector firma una propuesta con la identidad del exportador. Incluye el lote, el tipo de evento y la huella del certificado.</p></li>
+      <li class="card"><p class="kicker">Organizaciones que endosan</p><h3>Ejecutan el chaincode</h3><p>Los nodos requeridos por la política simulan el cambio y firman el resultado. En este paso el registro aún conserva su estado anterior.</p></li>
+      <li class="card"><p class="kicker">Servicio de ordenamiento</p><h3>Forma un bloque</h3><p>El conector firma la transacción endosada y la entrega a Gateway. El servicio de ordenamiento la agrupa en un bloque y lo distribuye.</p></li>
+      <li class="card"><p class="kicker">Nodos del canal</p><h3>Validan y registran</h3><p>Los nodos comprueban los endosos y la consistencia de los datos. Si la transacción es válida, el evento pasa a formar parte del historial consultable.</p></li>
+      <li class="card"><p class="kicker">Comprador o auditor</p><h3>Consulta la evidencia</h3><p>Con acceso autorizado, revisa el historial del lote y compara la huella registrada con la del certificado que recibió.</p></li>
+    </ol>
+    <p><a href="https://hyperledger-fabric.readthedocs.io/en/latest/gateway.html">Documentación de Fabric Gateway</a></p>
+  </div>
 </section>
 <section id="caso-cacao">
   <p class="kicker">Ejemplo ilustrativo · Lote ficticio CAC-024</p>
@@ -355,6 +376,57 @@ if (requestedLot) {
   lotCode.value = requestedLot;
   showLotHistory();
 }
+</script>
+<script>
+const actorSteps = [...document.querySelectorAll('#actor-flow li')];
+const actorStatus = document.getElementById('actor-status');
+const actorPlay = document.getElementById('actor-play');
+const actorPrev = document.getElementById('actor-prev');
+const actorNext = document.getElementById('actor-next');
+let actorIndex = 0;
+let actorTimer;
+
+function showActorStep(index) {
+  actorIndex = index;
+  actorSteps.forEach((step, position) => {
+    if (position === index) step.setAttribute('aria-current', 'step');
+    else step.removeAttribute('aria-current');
+  });
+  actorStatus.textContent = 'Paso ' + (index + 1) + ' de ' + actorSteps.length + ' · ' + actorSteps[index].querySelector('h3').textContent;
+  actorPrev.disabled = index === 0;
+  actorNext.disabled = index === actorSteps.length - 1;
+}
+
+function stopActorPlayback() {
+  clearInterval(actorTimer);
+  actorTimer = undefined;
+  actorPlay.textContent = actorIndex === actorSteps.length - 1 ? 'Repetir recorrido' : 'Reproducir recorrido';
+}
+
+actorPlay.addEventListener('click', () => {
+  if (actorTimer !== undefined) {
+    stopActorPlayback();
+    return;
+  }
+  if (actorIndex === actorSteps.length - 1) showActorStep(0);
+  actorPlay.textContent = 'Pausar recorrido';
+  actorTimer = setInterval(() => {
+    showActorStep(actorIndex + 1);
+    if (actorIndex === actorSteps.length - 1) stopActorPlayback();
+  }, 2600);
+});
+
+actorPrev.addEventListener('click', () => {
+  showActorStep(Math.max(0, actorIndex - 1));
+  stopActorPlayback();
+});
+actorNext.addEventListener('click', () => {
+  showActorStep(Math.min(actorSteps.length - 1, actorIndex + 1));
+  stopActorPlayback();
+});
+showActorStep(0);
+document.getElementById('actor-controls').hidden = false;
+actorStatus.hidden = false;
 </script>
 </body>
 </html>
