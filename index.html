@@ -81,8 +81,13 @@ body{font-family:"Montserrat Alternates",system-ui,sans-serif;letter-spacing:.01
 .journey-lines .journey-progress{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--accent) 68%,transparent))}
 .journey [aria-current="step"] .journey-stop{outline:2px solid var(--accent);outline-offset:4px}
 .demo-unavailable{font:inherit;font-weight:750;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:not-allowed}.demo-unavailable:focus-visible{outline:2px solid var(--accent);outline-offset:3px}#demo-status{color:var(--accent);font-weight:700}
-.floating-playback{position:fixed;z-index:10;right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));min-height:3rem;border:1px solid var(--accent);border-radius:2rem;background:var(--accent);color:var(--bg);font:inherit;font-weight:750;padding:.65rem 1.05rem;box-shadow:0 3px 14px color-mix(in srgb,var(--ink) 24%,transparent);cursor:pointer}
-.floating-playback:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.floating-playback{position:fixed;z-index:10;right:max(.75rem,env(safe-area-inset-right));bottom:max(.75rem,env(safe-area-inset-bottom));max-width:calc(100% - 1.5rem);padding:.5rem;border:1px solid var(--line);border-radius:.8rem;background:var(--panel);color:var(--ink);box-shadow:0 3px 14px color-mix(in srgb,var(--ink) 24%,transparent)}
+.floating-playback p{margin:0 .25rem .3rem;color:var(--ink);font-size:.85rem;font-weight:750}
+.floating-actions{display:flex;flex-wrap:wrap;gap:.35rem}
+.floating-actions button{min-height:2.75rem;padding:.4rem .65rem;border:1px solid var(--accent);border-radius:.5rem;font:inherit;font-size:.875rem;font-weight:750;cursor:pointer}
+#actor-play-floating{background:var(--accent);color:var(--bg)}
+#actor-restart-floating{background:var(--bg);color:var(--accent)}
+.floating-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(min-width:42.001rem){.floating-playback{display:none}}
 </style>
 <script>
@@ -125,7 +130,13 @@ try {
       </div>
     </div>
     <p class="actor-status" id="actor-status" role="status" hidden></p>
-    <button class="floating-playback" id="actor-play-floating" type="button" aria-controls="journey" hidden>Pausar recorrido</button>
+    <div class="floating-playback" id="floating-playback" role="group" aria-label="Controles del recorrido" hidden>
+      <p id="floating-step" aria-hidden="true">Paso 1 de 6</p>
+      <div class="floating-actions">
+        <button id="actor-play-floating" type="button" aria-controls="journey">Pausar</button>
+        <button id="actor-restart-floating" type="button" aria-controls="journey">Reiniciar</button>
+      </div>
+    </div>
     <div class="station-inspector" id="station-inspector" hidden>
     <p class="actor-message" id="actor-message"></p>
     <details class="event-json" id="actor-json">
@@ -495,6 +506,8 @@ const routes = [
 const actorStatus = document.getElementById('actor-status');
 const actorPlay = document.getElementById('actor-play');
 const floatingPlay = document.getElementById('actor-play-floating');
+const floatingPlayback = document.getElementById('floating-playback');
+const floatingStep = document.getElementById('floating-step');
 const actorPrev = document.getElementById('actor-prev');
 const actorNext = document.getElementById('actor-next');
 let actorIndex = 0;
@@ -503,6 +516,7 @@ let followFrame;
 const mobileJourney = matchMedia('(max-width: 42rem)');
 let originalPlayVisible = true;
 let playbackPaused = false;
+let playbackCompleted = false;
 let dotAnimation;
 let progressAnimation;
 let journeySize;
@@ -611,6 +625,7 @@ function showActorStep(index, animate = true) {
     }
   });
   actorStatus.textContent = 'Paso ' + (index + 1) + ' de ' + actorSteps.length + ' · ' + actorSteps[index].querySelector('.station-title').textContent;
+  floatingStep.textContent = 'Paso ' + (index + 1) + ' de ' + actorSteps.length;
   const invalid = invalidScenario();
   actorMessage.textContent = invalid && index === 4
     ? 'Los peers detectan que la versión leída ya cambió. Conservan la transacción en el bloque 42 con el código MVCC_READ_CONFLICT. El World State se mantiene.'
@@ -654,14 +669,16 @@ function updatePlaybackControls() {
   const label = playing ? 'Pausar recorrido' : playbackPaused ? 'Reanudar recorrido'
     : actorIndex === actorSteps.length - 1 ? 'Repetir recorrido' : 'Reproducir recorrido';
   actorPlay.textContent = label;
-  floatingPlay.textContent = label;
-  floatingPlay.hidden = !mobileJourney.matches || !(!originalPlayVisible && (playing || playbackPaused));
+  floatingPlay.textContent = playing ? 'Pausar' : 'Reanudar';
+  floatingPlay.hidden = playbackCompleted;
+  floatingPlayback.hidden = !mobileJourney.matches || originalPlayVisible || !(playing || playbackPaused || playbackCompleted);
 }
 
-function stopActorPlayback(paused = false) {
+function stopActorPlayback(paused = false, completed = false) {
   clearInterval(actorTimer);
   actorTimer = undefined;
   playbackPaused = paused;
+  playbackCompleted = completed;
   if (followFrame !== undefined) cancelAnimationFrame(followFrame);
   followFrame = undefined;
   updatePlaybackControls();
@@ -682,14 +699,20 @@ actorPlay.addEventListener('click', () => {
     showActorStep(!playbackPaused && actorIndex === actorSteps.length - 1 ? 0 : actorIndex);
   }
   playbackPaused = false;
+  playbackCompleted = false;
   actorTimer = setInterval(() => {
-    if (actorIndex === actorSteps.length - 1) stopActorPlayback();
+    if (actorIndex === actorSteps.length - 1) stopActorPlayback(false, true);
     else showActorStep(actorIndex + 1);
   }, 2600);
   updatePlaybackControls();
   if (mobileJourney.matches) followFrame = requestAnimationFrame(followTransactionDot);
 });
 floatingPlay.addEventListener('click', () => actorPlay.click());
+document.getElementById('actor-restart-floating').addEventListener('click', () => {
+  stopActorPlayback();
+  showActorStep(0, false);
+  actorPlay.click();
+});
 new IntersectionObserver(([entry]) => {
   originalPlayVisible = entry.intersectionRatio >= .99;
   updatePlaybackControls();
