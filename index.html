@@ -34,6 +34,10 @@
 .actor-controls #actor-play{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:750}
 @media(max-width:30rem){.topology-frame .fabric-topology{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,auto)}.topology-producer,.topology-exporter,.topology-channel,.topology-orderer{grid-area:auto;justify-self:stretch}}
 .fabric-topology::before{content:none}.topology-links{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}.topology-links polyline{fill:none;stroke:var(--line);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.topology-links .current-route{stroke:var(--accent);stroke-width:3}.topology-icon{display:inline-block;color:var(--accent);margin-inline-end:.35em;font-weight:800}.topology-parts .topology-icon{padding:0;border:0;background:none}
+.topology-links{z-index:0}.fabric-topology{grid-template-rows:auto auto auto;padding-inline:10px}.topology-ledger{grid-area:3/1/4/4;margin-top:1rem}.ledger-parts{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.ledger-part{padding:.65rem;background:var(--bg);border:1px solid var(--line);border-radius:.45rem}.ledger-part p{margin:.25rem 0 0}.topology-ledger.is-active .ledger-part{border-color:var(--accent)}.ledger-blocks{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}.ledger-blocks span{padding:.15rem .4rem;border:1px solid var(--line);border-radius:.25rem}.ledger-blocks [data-new]{border-color:var(--accent);color:var(--accent);font-weight:700}.ledger-blocks [hidden]{display:none}.actor-status{margin-block:.5rem}
+@media(max-width:42rem){.fabric-topology{grid-template-rows:auto auto auto auto}.topology-ledger{grid-area:4/1/5/3;margin-top:0}.ledger-parts{grid-template-columns:1fr}}
+@media(max-width:30rem){.topology-frame .fabric-topology{grid-template-rows:repeat(5,auto)}.topology-ledger{grid-area:auto}.ledger-parts{grid-template-columns:1fr}}
+@media(max-width:42rem){.topology-frame .fabric-topology{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(5,auto)}.topology-producer,.topology-exporter,.topology-channel,.topology-orderer,.topology-ledger{grid-area:auto;justify-self:stretch}}
 </style>
 <script>
 try {
@@ -87,6 +91,14 @@ try {
       <div class="topology-node topology-orderer" data-stage="3">
         <h4>Organización de ordenamiento</h4>
         <div class="topology-parts"><span class="topology-component" id="route-orderer"><span class="topology-icon" aria-hidden="true">☷</span>Orderer</span><span>MSP</span></div>
+      </div>
+      <div class="topology-node topology-ledger" id="route-ledger">
+        <h4><span class="topology-icon" aria-hidden="true">▤</span>Ledger del canal · copia en cada peer</h4>
+        <div class="ledger-parts">
+          <div class="ledger-part"><strong>World State</strong><p id="world-state">CAC-024 · Entregado al exportador</p></div>
+          <div class="ledger-part"><strong>Cadena de bloques</strong><p class="ledger-blocks"><span>Bloque 40</span><span aria-hidden="true">→</span><span>Bloque 41</span><span id="ledger-connector" aria-hidden="true" hidden>→</span><span id="ledger-new-block" data-new hidden>Bloque 42</span></p></div>
+        </div>
+        <p id="ledger-status" role="status">Estado del ejemplo antes de validar la recepción.</p>
       </div>
       <span class="transaction-dot" id="transaction-dot" aria-hidden="true" hidden></span>
     </div>
@@ -474,7 +486,7 @@ const routes = [
   {points: [gateway, channel, '#route-peer-exportador'], message: 'Nexblo → Gateway → peer: propuesta firmada con el lote, el tipo de evento y la huella del certificado.'},
   {points: [gateway, channel, '#route-peer-productor', channel, '#route-peer-exportador', channel, gateway], message: 'Peers endosantes → Gateway: respuesta de la simulación, con las lecturas, escrituras propuestas y firmas de endoso.'},
   {points: [gateway, channel, '#route-orderer'], message: 'Gateway → orderer: transacción firmada por el cliente con los endosos requeridos.'},
-  {points: ['#route-orderer', channel, '#route-peer-exportador', channel, '#route-peer-productor'], message: 'Orderer → peers del canal: bloque de transacciones. Los peers validan el bloque y actualizan el estado con las transacciones válidas.'},
+  {points: ['#route-orderer', channel, '#route-peer-exportador', channel, '#route-peer-productor', channel, '#route-ledger'], message: 'Los peers verifican los endosos y las versiones de los datos. En este ejemplo, agregan el bloque 42 a la cadena y actualizan el World State de CAC-024.'},
   {points: [gateway, channel, '#route-peer-exportador', channel, gateway], message: 'Consulta del comprador: se solicita el historial de CAC-024 y se devuelve la evidencia registrada, incluida su huella.'},
 ];
 const actorStatus = document.getElementById('actor-status');
@@ -486,6 +498,17 @@ let actorTimer;
 let dotAnimation;
 const connectionLayer = document.getElementById('topology-connections');
 const currentRoute = document.getElementById('topology-current');
+const ledger = document.getElementById('route-ledger');
+const worldState = document.getElementById('world-state');
+const ledgerStatus = document.getElementById('ledger-status');
+function showLedger(committed) {
+  worldState.textContent = committed ? 'CAC-024 · Recepción confirmada' : 'CAC-024 · Entregado al exportador';
+  document.getElementById('ledger-new-block').hidden = !committed;
+  document.getElementById('ledger-connector').hidden = !committed;
+  ledger.classList.toggle('is-active', committed && actorIndex === 4);
+  const status = committed ? 'Bloque 42 incorporado. World State actualizado.' : 'Estado del ejemplo antes de validar la recepción.';
+  if (ledgerStatus.textContent !== status) ledgerStatus.textContent = status;
+}
 const connections = new Map();
 for (const {points} of routes) {
   for (let i = 1; i < points.length; i++) {
@@ -501,17 +524,36 @@ for (const {points} of routes) {
 function moveTransactionDot(index, animate) {
   dotAnimation?.cancel();
   const bounds = topology.getBoundingClientRect();
-  const anchors = new Map([...new Set(routes.flatMap(route => route.points))].map(selector => {
-    const point = topology.querySelector(selector).getBoundingClientRect();
-    return [selector, [point.left - bounds.left + point.width / 2, point.top - bounds.top + point.height / 2]];
-  }));
   const stacked = matchMedia('(max-width: 42rem)').matches;
+  const channelBounds = topology.querySelector(channel).getBoundingClientRect();
+  const anchors = new Map([...new Set(routes.flatMap(route => route.points))].map(selector => {
+    const element = topology.querySelector(selector);
+    const point = element.getBoundingClientRect();
+    const card = element.closest('.topology-node').getBoundingClientRect();
+    const y = point.top - bounds.top + point.height / 2;
+    if (stacked) return [selector, [card.left - bounds.left, y]];
+    if (selector === channel || selector === '#route-ledger') {
+      return [selector, [card.left + card.width / 2 - bounds.left, (selector === channel ? card.bottom : card.top) - bounds.top]];
+    }
+    return [selector, [(selector === '#route-orderer' ? card.left : card.right) - bounds.left, y]];
+  }));
   function segment(from, to) {
     const [x1, y1] = anchors.get(from);
     const [x2, y2] = anchors.get(to);
-    if (from === '#route-odoo' || to === '#route-odoo') return [[x1, y1], [x2, y2]];
-    const middle = stacked ? (y1 + y2) / 2 : (x1 + x2) / 2;
-    return stacked ? [[x1, y1], [x1, middle], [x2, middle], [x2, y2]] : [[x1, y1], [middle, y1], [middle, y2], [x2, y2]];
+    if (stacked) return [[x1, y1], [2, y1], [2, y2], [x2, y2]];
+    if (x1 === x2) return [[x1, y1], [x2, y2]];
+    if (from === channel || to === channel) {
+      const other = from === channel ? to : from;
+      if (other === '#route-ledger') {
+        const y = (y1 + y2) / 2;
+        return [[x1, y1], [x1, y], [x2, y], [x2, y2]];
+      }
+      const outside = other === '#route-orderer' ? channelBounds.right + 8 : channelBounds.left - 8;
+      const x = outside - bounds.left;
+      return [[x1, y1], [x, y1], [x, y2], [x2, y2]];
+    }
+    const middle = (x1 + x2) / 2;
+    return [[x1, y1], [middle, y1], [middle, y2], [x2, y2]];
   }
   const svgPoints = points => points.map(point => point.join(',')).join(' ');
   for (const {endpoints, line} of connections.values()) {
@@ -530,11 +572,15 @@ function moveTransactionDot(index, animate) {
   transactionDot.style.transform = frames.at(-1).transform;
   if (animate && !reducedMotion.matches) {
     dotAnimation = transactionDot.animate(frames, {duration: 2100, easing: 'linear'});
+    if (index === 4) dotAnimation.onfinish = () => showLedger(true);
+  } else if (index === 4) {
+    showLedger(true);
   }
 }
 
 function showActorStep(index, animate = true) {
   actorIndex = index;
+  showLedger(index > 4);
   for (const part of topologyParts) {
     part.classList.toggle('is-active', part.dataset.stage.split(' ').includes(String(index)));
   }
