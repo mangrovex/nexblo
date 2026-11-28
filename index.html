@@ -38,6 +38,7 @@
 @media(max-width:42rem){.fabric-topology{grid-template-rows:auto auto auto auto}.topology-ledger{grid-area:4/1/5/3;margin-top:0}.ledger-parts{grid-template-columns:1fr}}
 @media(max-width:30rem){.topology-frame .fabric-topology{grid-template-rows:repeat(5,auto)}.topology-ledger{grid-area:auto}.ledger-parts{grid-template-columns:1fr}}
 @media(max-width:42rem){.topology-frame .fabric-topology{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(5,auto)}.topology-producer,.topology-exporter,.topology-channel,.topology-orderer,.topology-ledger{grid-area:auto;justify-self:stretch}}
+.fabric-topology{padding-inline:28px 10px}.topology-node{border-color:color-mix(in srgb,var(--line) 55%,var(--bg));box-shadow:none}.topology-node.is-active{outline:0;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:inset .2rem 0 var(--accent);animation:none}.topology-channel{border-width:1px}.topology-parts{align-items:center}.topology-parts+.topology-parts{padding-top:.55rem;border-top:1px solid var(--line)}.topology-links polyline{stroke-width:1.3}.topology-links .current-route{stroke-width:2.5}.actor-scenario{margin-bottom:.5rem}
 </style>
 <script>
 try {
@@ -51,9 +52,9 @@ try {
 <main>
 <section class="hero" aria-labelledby="titulo">
 <div><p class="kicker">Una iniciativa de MangroveX con el apoyo y soporte de Manexware</p><h1 id="titulo">Nex<span>blo</span></h1><p class="lead">Blockchain empresarial para quienes ya usan Odoo</p><p>Integramos Hyperledger Fabric con Odoo para que empresas, proveedores y auditores puedan verificar documentos y reconstruir la trazabilidad de un lote. El punto de partida es la inversión que cada empresa ya hizo en su ERP, sus datos y sus procesos.</p><a class="button" href="#arquitectura">Ver cómo funciona</a></div>
-<aside class="flow"><h3>Ejemplo de un lote de cacao</h3><ol><li>El productor registra el lote y conserva su documentación.</li><li>El exportador registra la recepción y vincula el lote con el despacho.</li><li>El auditor verifica la evidencia y comprueba su vigencia.</li></ol></aside>
+<aside class="flow"><h3>Ejemplo de un lote de camarón</h3><ol><li>El productor registra el lote y conserva su documentación.</li><li>El exportador registra la recepción y vincula el lote con el despacho.</li><li>El auditor verifica la evidencia y comprueba su vigencia.</li></ol></aside>
 </section>
-<section id="piloto"><h2>Un proceso de exportación, de principio a fin</h2><p>Cuando la evidencia circula por correo, hojas de cálculo y sistemas separados, confirmar la última versión de un certificado o reconstruir la custodia de un lote requiere conciliaciones manuales.</p><div class="grid"><article class="card"><h3>Alcance</h3><p>Un producto, cacao o camarón, un proceso y tres tipos de evidencia. Grupo inicial de 3 a 5 organizaciones.</p></article><article class="card"><h3>Participantes</h3><p>Productor, procesador o exportador y auditor independiente. Cada organización aporta y valida los eventos que le corresponden.</p></article><article class="card"><h3>Metas propuestas</h3><p>Reducir al menos 60 % el tiempo de verificación y permitir verificar al menos 80 % de las evidencias sin intercambio manual. Las metas se compararán con la línea base.</p></article></div></section>
+<section id="piloto"><h2>Un proceso de exportación, de principio a fin</h2><p>Cuando la evidencia circula por correo, hojas de cálculo y sistemas separados, confirmar la última versión de un certificado o reconstruir la custodia de un lote requiere conciliaciones manuales.</p><div class="grid"><article class="card"><h3>Alcance</h3><p>Exportación de camarón, un proceso y tres tipos de evidencia. Grupo inicial de 3 a 5 organizaciones.</p></article><article class="card"><h3>Participantes</h3><p>Productor, procesador o exportador y auditor independiente. Cada organización aporta y valida los eventos que le corresponden.</p></article><article class="card"><h3>Metas propuestas</h3><p>Reducir al menos 60 % el tiempo de verificación y permitir verificar al menos 80 % de las evidencias sin intercambio manual. Las metas se compararán con la línea base.</p></article></div></section>
 <section id="arquitectura">
   <h2>Cómo se integra Odoo con Hyperledger Fabric</h2>
   <figure class="integration">
@@ -68,7 +69,7 @@ try {
   <p>Los archivos originales y los datos personales se conservan fuera del registro compartido.</p>
   <div id="actores">
     <h3>Actores y recorrido de una transacción</h3>
-    <p>Ejemplo ilustrativo de la recepción del lote CAC-024. El contrato inteligente (chaincode) se ejecuta en los nodos de Fabric. Lo que viaja es la propuesta y, tras recibir los endosos, la transacción firmada.</p>
+    <p>Ejemplo ilustrativo de la recepción del lote CAM-031. El contrato inteligente (chaincode) se ejecuta en los nodos de Fabric. Lo que viaja es la propuesta y, tras recibir los endosos, la transacción firmada.</p>
     <div class="topology-frame">
     <h4>Topología de la red de ejemplo</h4>
     <div class="fabric-topology" id="fabric-topology">
@@ -77,11 +78,11 @@ try {
         <polyline class="current-route" id="topology-current"></polyline>
       </svg>
       <div class="topology-node topology-producer" data-stage="2 4">
-        <h4><span class="topology-icon" aria-hidden="true">▦</span>Organización productora</h4>
+        <h4><span class="topology-icon" aria-hidden="true">▦</span>Productor acuícola</h4>
         <div class="topology-parts"><span class="topology-component" id="route-peer-productor"><span class="topology-icon" aria-hidden="true">▤</span>Peer</span><span>Ledger del canal</span><span>MSP</span></div>
       </div>
       <div class="topology-node topology-exporter" data-stage="0 1 2 4">
-        <h4><span class="topology-icon" aria-hidden="true">▦</span>Organización exportadora</h4>
+        <h4><span class="topology-icon" aria-hidden="true">▦</span>Planta procesadora</h4>
         <div class="topology-parts"><span class="topology-component" id="route-odoo"><span class="topology-icon" aria-hidden="true">▣</span>Odoo</span><span class="topology-component" id="route-gateway"><span class="topology-icon" aria-hidden="true">⇄</span>Gateway</span></div>
         <div class="topology-parts"><span class="topology-component" id="route-peer-exportador"><span class="topology-icon" aria-hidden="true">▤</span>Peer</span><span>Ledger del canal</span><span>MSP</span></div>
       </div>
@@ -95,7 +96,7 @@ try {
       <div class="topology-node topology-ledger" id="route-ledger">
         <h4><span class="topology-icon" aria-hidden="true">▤</span>Ledger del canal · copia en cada peer</h4>
         <div class="ledger-parts">
-          <div class="ledger-part"><strong>World State</strong><p id="world-state">CAC-024 · Entregado al exportador</p></div>
+          <div class="ledger-part"><strong>World State</strong><p id="world-state">CAM-031 · En traslado a la planta</p></div>
           <div class="ledger-part"><strong>Cadena de bloques</strong><p class="ledger-blocks"><span>Bloque 40</span><span aria-hidden="true">→</span><span>Bloque 41</span><span id="ledger-connector" aria-hidden="true" hidden>→</span><span id="ledger-new-block" data-new hidden>Bloque 42</span></p></div>
         </div>
         <p id="ledger-status" role="status">Estado del ejemplo antes de validar la recepción.</p>
@@ -104,10 +105,14 @@ try {
     </div>
     </div>
     <p>Los peers conservan una copia del registro del canal. El MSP define qué identidades reconoce cada organización.</p>
-    <div class="actor-controls" id="actor-controls" hidden>
+    <div id="actor-controls" hidden>
+      <label for="actor-scenario">Resultado de la validación</label>
+      <select class="theme actor-scenario" id="actor-scenario"><option value="valid">Transacción válida</option><option value="invalid">Transacción inválida · conflicto de versión</option></select>
+      <div class="actor-controls">
       <button class="theme" type="button" id="actor-play">Reproducir recorrido</button>
       <button class="theme" type="button" id="actor-prev">Anterior</button>
       <button class="theme" type="button" id="actor-next">Siguiente</button>
+      </div>
     </div>
     <p class="actor-status" id="actor-status" role="status" hidden></p>
     <p class="actor-message" id="actor-message" hidden></p>
@@ -119,8 +124,8 @@ try {
       <p id="actor-copy-status" role="status"></p>
     </details>
     <ol class="actor-flow" id="actor-flow">
-      <li class="card"><p class="kicker">Exportador · Odoo</p><h3>Confirma la recepción</h3><p>El exportador recibe el lote del productor, registra la recepción y conserva el certificado en Odoo.</p></li>
-      <li class="card"><p class="kicker">Conector Nexblo · Gateway</p><h3>Envía la propuesta</h3><p>El conector firma una propuesta con la identidad del exportador. Incluye el lote, el tipo de evento y la huella del certificado.</p></li>
+      <li class="card"><p class="kicker">Planta procesadora · Odoo</p><h3>Confirma la recepción</h3><p>La planta recibe el camarón del productor, registra la recepción y conserva el certificado en Odoo.</p></li>
+      <li class="card"><p class="kicker">Conector Nexblo · Gateway</p><h3>Envía la propuesta</h3><p>El conector firma una propuesta con la identidad de la planta. Incluye el lote, el tipo de evento y la huella del certificado.</p></li>
       <li class="card"><p class="kicker">Organizaciones que endosan</p><h3>Ejecutan el chaincode</h3><p>Los nodos requeridos por la política simulan el cambio y firman el resultado. En este paso el registro aún conserva su estado anterior.</p></li>
       <li class="card"><p class="kicker">Servicio de ordenamiento</p><h3>Forma un bloque</h3><p>El conector firma la transacción endosada y la entrega a Gateway. El servicio de ordenamiento la agrupa en un bloque y lo distribuye.</p></li>
       <li class="card"><p class="kicker">Nodos del canal</p><h3>Validan y registran</h3><p>Los nodos comprueban los endosos y la consistencia de los datos. Si la transacción es válida, el evento pasa a formar parte del historial consultable.</p></li>
@@ -129,24 +134,23 @@ try {
     <p><a href="https://hyperledger-fabric.readthedocs.io/en/latest/gateway.html">Documentación de Fabric Gateway</a></p>
   </div>
 </section>
-<section id="caso-cacao">
-  <p class="kicker">Ejemplo ilustrativo · Lote ficticio CAC-024</p>
-  <h2>Cómo un comprador verifica un lote de cacao</h2>
-  <p>Un comprador recibe el lote CAC-024 y su certificado de calidad. Antes de aceptarlo, quiere comprobar que el despacho corresponde al lote recibido por el exportador y que el certificado coincide con el registrado.</p>
+<section id="caso-camaron">
+  <p class="kicker">Ejemplo ilustrativo · Lote ficticio CAM-031</p>
+  <h2>Cómo un comprador verifica un lote de camarón</h2>
+  <p>Un comprador recibe el lote CAM-031 y su certificado de calidad. Antes de aceptarlo, quiere comprobar que el despacho corresponde al lote recibido por el exportador y que el certificado coincide con el registrado.</p>
   <ol class="trace">
-    <li><strong>Origen.</strong> El productor registra el lote y su entrega. El identificador CAC-024 acompaña al producto.</li>
-    <li><strong>Recepción y despacho.</strong> El exportador confirma la recepción en Odoo, vincula el lote con el despacho y registra la huella digital del certificado de calidad.</li>
-    <li><strong>Consulta.</strong> El comprador autorizado busca CAC-024 y revisa la secuencia de entrega, recepción y despacho, junto con la organización que registró cada evento.</li>
+    <li><strong>Origen.</strong> El productor registra el lote y su entrega. El identificador CAM-031 acompaña al producto.</li>
+    <li><strong>Recepción y despacho.</strong> La planta confirma la recepción y la congelación en Odoo. El exportador vincula el lote con el despacho.</li>
+    <li><strong>Consulta.</strong> El comprador autorizado busca CAM-031 y revisa la secuencia de cosecha, recepción y despacho, junto con la organización que registró cada evento.</li>
     <li><strong>Comprobación.</strong> El sistema calcula la huella del PDF que recibió el comprador y la compara con la registrada. Si coincide y el recorrido está completo, el comprador puede cerrar la revisión documental. Si falta un evento o la huella difiere, solicita una aclaración al exportador.</li>
   </ol>
   <p class="outcome">El registro permite comprobar qué organización declaró cada movimiento y si el PDF coincide con el registrado. La inspección del producto sigue siendo necesaria para verificar su calidad física.</p>
   <div class="demo card" id="demo-lote" hidden>
-    <h3>Consulta un lote de cacao o camarón</h3>
+    <h3>Consulta el lote de camarón</h3>
     <p>Simulación con datos ficticios. Descarga el certificado original y comprueba su huella SHA-256 con una copia de ejemplo o con un PDF de tu equipo.</p>
-    <p><a href="?lote=CAC-024#demo-lote">CAC-024 · Cacao</a> · <a href="?lote=CAM-031#demo-lote">CAM-031 · Camarón</a></p>
     <form id="consulta-lote">
       <label for="codigo-lote">Código del lote</label>
-      <input id="codigo-lote" value="CAC-024" required autocomplete="off" spellcheck="false">
+      <input id="codigo-lote" value="CAM-031" required autocomplete="off" spellcheck="false">
       <button class="button" type="submit">Consultar lote</button>
     </form>
     <p id="estado-lote" role="status"></p>
@@ -154,41 +158,6 @@ try {
       <h3 id="titulo-historial"></h3>
       <button class="button" id="descargar-historial" type="button">Descargar historial (JSON)</button>
       <p>Abre un evento para ver su registro simulado en Hyperledger Fabric. Las organizaciones y los IDs son ficticios.</p>
-      <ol class="trace" id="historial-cacao" hidden>
-        <li>
-          <details class="fabric-event" data-event="entrega">
-            <summary>5 de octubre · Entrega al exportador</summary>
-            <p>Entregó el lote al exportador.</p>
-            <dl>
-              <dt>ID de transacción</dt><dd><code>9ee2f3247bbb2bde5cb8b3f6e921ee177a76a33c612618320f0d572c360000ad</code></dd>
-              <dt>Fecha del evento</dt><dd><time datetime="2026-10-05">5 de octubre de 2026</time></dd>
-              <dt>Organización</dt><dd>Productor de cacao</dd>
-            </dl>
-          </details>
-        </li>
-        <li>
-          <details class="fabric-event" data-event="recepcion">
-            <summary>6 de octubre · Recepción y registro del certificado</summary>
-            <p>Confirmó la recepción en Odoo y registró el certificado de calidad.</p>
-            <dl>
-              <dt>ID de transacción</dt><dd><code>b54c704dae47f8151335c5aece5ed377e2820aa6e163783eee8ea436e21a285c</code></dd>
-              <dt>Fecha del evento</dt><dd><time datetime="2026-10-06">6 de octubre de 2026</time></dd>
-              <dt>Organización</dt><dd>Exportador de cacao</dd>
-            </dl>
-          </details>
-        </li>
-        <li>
-          <details class="fabric-event" data-event="despacho">
-            <summary>8 de octubre · Despacho al comprador</summary>
-            <p>Vinculó el lote con el despacho al comprador.</p>
-            <dl>
-              <dt>ID de transacción</dt><dd><code>aa644c50fc9f75ef5672ee2f3f6afe98eb9aa112162861c92d0f429c64afdfd0</code></dd>
-              <dt>Fecha del evento</dt><dd><time datetime="2026-10-08">8 de octubre de 2026</time></dd>
-              <dt>Organización</dt><dd>Exportador de cacao</dd>
-            </dl>
-          </details>
-        </li>
-      </ol>
       <ol class="trace" id="historial-camaron" hidden>
         <li>
           <details class="fabric-event" data-event="cosecha">
@@ -289,7 +258,6 @@ const certificateStatus = document.getElementById('estado-certificado');
 const certificateVersion = document.getElementById('version-certificado');
 const hashes = document.getElementById('huellas-certificado');
 const lots = new Map([
-  ['CAC-024', {product: 'Cacao', history: 'historial-cacao', hash: 'ccbb55388c652da68e3f50e826f90cfcd02fce53010eb9a91f0c4b67fa1e08e3'}],
   ['CAM-031', {product: 'Camarón', history: 'historial-camaron', hash: 'c68afddec48ad9afd2ae34321f3d03d50dc014ce74d338b67bb4837f2161e477'}],
 ]);
 const pdfPicker = document.getElementById('seleccion-pdf');
@@ -317,7 +285,7 @@ function showLotHistory() {
   historyPanel.hidden = !lot;
   if (!lot) {
     activeCode = undefined;
-    lotStatus.textContent = 'Lote no encontrado. Prueba con CAC-024 o CAM-031.';
+    lotStatus.textContent = 'Lote no encontrado. Prueba con CAM-031.';
     return;
   }
   lotStatus.textContent = activeCode + ' encontrado.';
@@ -463,31 +431,33 @@ const actorJsonCode = document.getElementById('actor-json-code');
 const actorCopyStatus = document.getElementById('actor-copy-status');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const channel = '.topology-channel';
+const topologyPorts = ['#route-odoo', '#route-gateway', '#route-peer-exportador', '#route-peer-productor', '#route-orderer', '#route-ledger'];
+function gatewaySelector() { return '#route-gateway'; }
 const gateway = '#route-gateway';
-const cacaoLot = 'CAC-024';
-const cacaoReception = lotEvents.get(cacaoLot).find(event => event.tipoEvento === 'recepcion');
-const receptionData = {tipoEvento: cacaoReception.tipoEvento, fecha: cacaoReception.fecha, organizacion: cacaoReception.organizacion};
-const certificateHash = lots.get(cacaoLot).hash;
-const txId = cacaoReception.idTransaccion;
+const demoLot = 'CAM-031';
+const demoReception = lotEvents.get(demoLot).find(event => event.tipoEvento === 'recepcion_y_congelacion');
+const receptionData = {tipoEvento: demoReception.tipoEvento, fecha: demoReception.fecha, organizacion: demoReception.organizacion};
+const certificateHash = lots.get(demoLot).hash;
+const txId = demoReception.idTransaccion;
 const endorsements = [
-  {organizacion: 'Exportador de cacao', firma: 'firma-simulada-exportador'},
-  {organizacion: 'Productor de cacao', firma: 'firma-simulada-productor'},
+  {organizacion: 'Planta procesadora', firma: 'firma-simulada-planta'},
+  {organizacion: 'Productor acuícola', firma: 'firma-simulada-productor'},
 ];
 const actorPayloads = [
   {tipoMensaje: 'evento_odoo', desde: 'Odoo', hacia: 'Conector Nexblo', evento: receptionData},
   {tipoMensaje: 'propuesta', desde: 'Conector Nexblo vía Gateway', hacia: 'Peers endosantes', idTransaccion: txId, evento: receptionData, sha256Certificado: certificateHash, firmaCliente: 'firma-simulada-exportador'},
-  {tipoMensaje: 'respuesta_de_endoso', desde: 'Peers endosantes', hacia: 'Gateway', idTransaccion: txId, lecturas: [{clave: cacaoLot, version: 1}], escrituras: [{clave: cacaoLot, valor: {...receptionData, sha256Certificado: certificateHash}}], endosos: endorsements},
+  {tipoMensaje: 'respuesta_de_endoso', desde: 'Peers endosantes', hacia: 'Gateway', idTransaccion: txId, lecturas: [{clave: demoLot, version: 1}], escrituras: [{clave: demoLot, valor: {...receptionData, sha256Certificado: certificateHash}}], endosos: endorsements},
   {tipoMensaje: 'transaccion_endosada', desde: 'Gateway', hacia: 'Orderer', idTransaccion: txId, cambioPropuesto: {...receptionData, sha256Certificado: certificateHash}, endosos: endorsements, firmaCliente: 'firma-simulada-exportador'},
   {tipoMensaje: 'bloque', desde: 'Orderer', hacia: 'Peers del canal', bloque: {numero: 42, transacciones: [{idTransaccion: txId, cambioPropuesto: {...receptionData, sha256Certificado: certificateHash}, endosos: endorsements, firmaCliente: 'firma-simulada-exportador'}]}},
-  {tipoMensaje: 'consulta_y_respuesta', solicitud: {desde: 'Comprador autorizado', hacia: 'Peer vía Gateway', consulta: 'historial_lote'}, respuesta: {desde: 'Peer vía Gateway', hacia: 'Comprador autorizado', eventos: lotEvents.get(cacaoLot), sha256Certificado: certificateHash}},
+  {tipoMensaje: 'consulta_y_respuesta', solicitud: {desde: 'Comprador autorizado', hacia: 'Peer vía Gateway', consulta: 'historial_lote'}, respuesta: {desde: 'Peer vía Gateway', hacia: 'Comprador autorizado', eventos: lotEvents.get(demoLot), sha256Certificado: certificateHash}},
 ];
 const routes = [
-  {points: ['#route-odoo', gateway], message: 'Odoo → conector Nexblo: evento de recepción de CAC-024. El conector prepara la huella SHA-256 y el PDF permanece fuera de Fabric.'},
+  {points: ['#route-odoo', gateway], message: 'Odoo → conector Nexblo: evento de recepción de CAM-031. El conector prepara la huella SHA-256 y el PDF permanece fuera de Fabric.'},
   {points: [gateway, channel, '#route-peer-exportador'], message: 'Nexblo → Gateway → peer: propuesta firmada con el lote, el tipo de evento y la huella del certificado.'},
   {points: [gateway, channel, '#route-peer-productor', channel, '#route-peer-exportador', channel, gateway], message: 'Peers endosantes → Gateway: respuesta de la simulación, con las lecturas, escrituras propuestas y firmas de endoso.'},
   {points: [gateway, channel, '#route-orderer'], message: 'Gateway → orderer: transacción firmada por el cliente con los endosos requeridos.'},
-  {points: ['#route-orderer', channel, '#route-peer-exportador', channel, '#route-peer-productor', channel, '#route-ledger'], message: 'Los peers verifican los endosos y las versiones de los datos. En este ejemplo, agregan el bloque 42 a la cadena y actualizan el World State de CAC-024.'},
-  {points: [gateway, channel, '#route-peer-exportador', channel, gateway], message: 'Consulta del comprador: se solicita el historial de CAC-024 y se devuelve la evidencia registrada, incluida su huella.'},
+  {points: ['#route-orderer', channel, '#route-peer-exportador', channel, '#route-peer-productor', channel, '#route-ledger'], message: 'Los peers verifican los endosos y las versiones de los datos. En este ejemplo, agregan el bloque 42 a la cadena y actualizan el World State de CAM-031.'},
+  {points: [gateway, channel, '#route-peer-exportador', channel, gateway], message: 'Consulta del comprador: se solicita el historial de CAM-031 y se devuelve la evidencia registrada, incluida su huella.'},
 ];
 const actorStatus = document.getElementById('actor-status');
 const actorPlay = document.getElementById('actor-play');
@@ -501,12 +471,19 @@ const currentRoute = document.getElementById('topology-current');
 const ledger = document.getElementById('route-ledger');
 const worldState = document.getElementById('world-state');
 const ledgerStatus = document.getElementById('ledger-status');
+const scenario = document.getElementById('actor-scenario');
+const invalidScenario = () => scenario.value === 'invalid';
 function showLedger(committed) {
-  worldState.textContent = committed ? 'CAC-024 · Recepción confirmada' : 'CAC-024 · Entregado al exportador';
-  document.getElementById('ledger-new-block').hidden = !committed;
+  const invalid = invalidScenario();
+  worldState.textContent = committed && !invalid ? 'CAM-031 · Recepción y congelación confirmadas' : 'CAM-031 · En traslado a la planta';
+  const block = document.getElementById('ledger-new-block');
+  block.hidden = !committed;
+  block.textContent = committed ? 'Bloque 42 · Transacción ' + (invalid ? 'inválida' : 'válida') : 'Bloque 42';
   document.getElementById('ledger-connector').hidden = !committed;
   ledger.classList.toggle('is-active', committed && actorIndex === 4);
-  const status = committed ? 'Bloque 42 incorporado. World State actualizado.' : 'Estado del ejemplo antes de validar la recepción.';
+  const status = !committed ? 'Estado del ejemplo antes de validar la recepción.' : invalid
+    ? 'Bloque 42 incorporado con una transacción inválida (MVCC_READ_CONFLICT). World State sin cambios.'
+    : 'Bloque 42 incorporado. World State actualizado.';
   if (ledgerStatus.textContent !== status) ledgerStatus.textContent = status;
 }
 const connections = new Map();
@@ -540,7 +517,11 @@ function moveTransactionDot(index, animate) {
   function segment(from, to) {
     const [x1, y1] = anchors.get(from);
     const [x2, y2] = anchors.get(to);
-    if (stacked) return [[x1, y1], [2, y1], [2, y2], [x2, y2]];
+    if (stacked) {
+      const port = from === channel ? to : to === channel ? from : '#route-odoo';
+      const lane = 3 + 4 * topologyPorts.indexOf(port);
+      return [[x1, y1], [lane, y1], [lane, y2], [x2, y2]];
+    }
     if (x1 === x2) return [[x1, y1], [x2, y2]];
     if (from === channel || to === channel) {
       const other = from === channel ? to : from;
@@ -548,7 +529,7 @@ function moveTransactionDot(index, animate) {
         const y = (y1 + y2) / 2;
         return [[x1, y1], [x1, y], [x2, y], [x2, y2]];
       }
-      const outside = other === '#route-orderer' ? channelBounds.right + 8 : channelBounds.left - 8;
+      const outside = other === '#route-orderer' ? channelBounds.right + 8 : channelBounds.left - 5 - 6 * topologyPorts.indexOf(other);
       const x = outside - bounds.left;
       return [[x1, y1], [x, y1], [x, y2], [x2, y2]];
     }
@@ -589,8 +570,23 @@ function showActorStep(index, animate = true) {
     else step.removeAttribute('aria-current');
   });
   actorStatus.textContent = 'Paso ' + (index + 1) + ' de ' + actorSteps.length + ' · ' + actorSteps[index].querySelector('h3').textContent;
-  actorMessage.textContent = routes[index].message;
-  actorJsonCode.textContent = JSON.stringify({simulado: true, lote: cacaoLot, ...actorPayloads[index]}, null, 2);
+  const invalid = invalidScenario();
+  actorMessage.textContent = invalid && index === 4
+    ? 'Los peers detectan que la versión leída ya cambió. Conservan la transacción en el bloque 42 con el código MVCC_READ_CONFLICT. El World State se mantiene.'
+    : invalid && index === 5 ? 'La consulta devuelve el estado anterior del lote: en traslado a la planta.' : routes[index].message;
+  const payload = {...actorPayloads[index]};
+  if (index === 4) {
+    payload.validacionPeer = {codigo: invalid ? 'MVCC_READ_CONFLICT' : 'VALID', versionLeida: 1, versionActual: invalid ? 2 : 1, aplicaCambiosWorldState: !invalid};
+  }
+  if (index === 5) {
+    payload.respuesta = {
+      ...payload.respuesta,
+      eventos: payload.respuesta.eventos.slice(0, invalid ? 1 : 2),
+      sha256Certificado: invalid ? null : certificateHash,
+      worldState: worldState.textContent,
+    };
+  }
+  actorJsonCode.textContent = JSON.stringify({simulado: true, lote: demoLot, ...payload}, null, 2);
   actorCopyStatus.textContent = '';
   moveTransactionDot(index, animate);
   actorPrev.disabled = index === 0;
@@ -639,6 +635,10 @@ document.getElementById('actor-copy').addEventListener('click', async () => {
     selection.addRange(range);
     actorCopyStatus.textContent = 'JSON seleccionado. Usa la opción Copiar de tu dispositivo.';
   }
+});
+scenario.addEventListener('change', () => {
+  stopActorPlayback();
+  showActorStep(0, false);
 });
 showActorStep(0, false);
 actorJson.hidden = false;
