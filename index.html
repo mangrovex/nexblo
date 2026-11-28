@@ -82,8 +82,13 @@ body{font-family:"Montserrat Alternates",system-ui,sans-serif;letter-spacing:.01
 .journey [aria-current="step"] .journey-stop{outline:2px solid var(--accent);outline-offset:4px}
 .demo-unavailable{font:inherit;font-weight:750;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:not-allowed}.demo-unavailable:focus-visible{outline:2px solid var(--accent);outline-offset:3px}#demo-status{color:var(--accent);font-weight:700}
 .floating-playback{position:fixed;z-index:10;right:max(.75rem,env(safe-area-inset-right));bottom:max(.75rem,env(safe-area-inset-bottom));max-width:calc(100% - 1.5rem);padding:.5rem;border:1px solid var(--line);border-radius:.8rem;background:var(--panel);color:var(--ink);box-shadow:0 3px 14px color-mix(in srgb,var(--ink) 24%,transparent)}
-.floating-playback p{margin:0 .25rem .3rem;color:var(--ink);font-size:.85rem;font-weight:750}
+.floating-toggle{display:flex;align-items:center;justify-content:space-between;gap:.65rem;width:100%;min-height:2.75rem;padding:.25rem .4rem;border:0;border-radius:.4rem;background:transparent;color:var(--ink);font:inherit;font-size:.85rem;font-weight:750;cursor:pointer}
+.floating-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.floating-toggle [aria-hidden]{color:var(--accent)}
+.floating-toggle[aria-expanded="false"] [aria-hidden]{display:none}
+.floating-playback:has(.floating-toggle[aria-expanded="false"]){padding:.1rem .45rem;border-radius:2rem}
 .floating-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
+.floating-actions[hidden]{display:none}
 .floating-actions button{min-height:2.75rem;padding:.4rem .65rem;border:1px solid var(--accent);border-radius:.5rem;font:inherit;font-size:.875rem;font-weight:750;cursor:pointer}
 #actor-play-floating{background:var(--accent);color:var(--bg)}
 #actor-restart-floating,#actor-prev-floating,#actor-next-floating{background:var(--bg);color:var(--accent)}
@@ -132,8 +137,10 @@ try {
     </div>
     <p class="actor-status" id="actor-status" role="status" hidden></p>
     <div class="floating-playback" id="floating-playback" role="group" aria-label="Controles del recorrido" hidden>
-      <p id="floating-step" aria-hidden="true">Paso 1 de 6</p>
-      <div class="floating-actions">
+      <button class="floating-toggle" id="floating-toggle" type="button" aria-controls="floating-actions" aria-expanded="true">
+        <span id="floating-step">Paso 1 de 6</span><span aria-hidden="true">−</span>
+      </button>
+      <div class="floating-actions" id="floating-actions">
         <button id="actor-play-floating" type="button" aria-controls="journey">Pausar</button>
         <button id="actor-restart-floating" type="button" aria-controls="journey">Reiniciar</button>
         <button id="actor-prev-floating" type="button" aria-controls="journey" disabled>Anterior</button>
@@ -513,6 +520,8 @@ const floatingPrev = document.getElementById('actor-prev-floating');
 const floatingNext = document.getElementById('actor-next-floating');
 const floatingPlayback = document.getElementById('floating-playback');
 const floatingStep = document.getElementById('floating-step');
+const floatingToggle = document.getElementById('floating-toggle');
+const floatingActions = document.getElementById('floating-actions');
 const actorPrev = document.getElementById('actor-prev');
 const actorNext = document.getElementById('actor-next');
 let actorIndex = 0;
@@ -723,6 +732,10 @@ actorPlay.addEventListener('click', () => {
   if (mobileJourney.matches) followFrame = requestAnimationFrame(followTransactionDot);
 });
 floatingPlay.addEventListener('click', () => actorPlay.click());
+floatingToggle.addEventListener('click', () => {
+  floatingActions.hidden = !floatingActions.hidden;
+  floatingToggle.setAttribute('aria-expanded', String(!floatingActions.hidden));
+});
 function moveFromFloatingControl(direction) {
   const next = actorIndex + direction;
   if (next < 0 || next >= actorSteps.length) return;
