@@ -83,10 +83,11 @@ body{font-family:"Montserrat Alternates",system-ui,sans-serif;letter-spacing:.01
 .demo-unavailable{font:inherit;font-weight:750;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:not-allowed}.demo-unavailable:focus-visible{outline:2px solid var(--accent);outline-offset:3px}#demo-status{color:var(--accent);font-weight:700}
 .floating-playback{position:fixed;z-index:10;right:max(.75rem,env(safe-area-inset-right));bottom:max(.75rem,env(safe-area-inset-bottom));max-width:calc(100% - 1.5rem);padding:.5rem;border:1px solid var(--line);border-radius:.8rem;background:var(--panel);color:var(--ink);box-shadow:0 3px 14px color-mix(in srgb,var(--ink) 24%,transparent)}
 .floating-playback p{margin:0 .25rem .3rem;color:var(--ink);font-size:.85rem;font-weight:750}
-.floating-actions{display:flex;flex-wrap:wrap;gap:.35rem}
+.floating-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
 .floating-actions button{min-height:2.75rem;padding:.4rem .65rem;border:1px solid var(--accent);border-radius:.5rem;font:inherit;font-size:.875rem;font-weight:750;cursor:pointer}
 #actor-play-floating{background:var(--accent);color:var(--bg)}
-#actor-restart-floating{background:var(--bg);color:var(--accent)}
+#actor-restart-floating,#actor-prev-floating,#actor-next-floating{background:var(--bg);color:var(--accent)}
+.floating-actions button:disabled{opacity:.45;cursor:default}
 .floating-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(min-width:42.001rem){.floating-playback{display:none}}
 </style>
@@ -135,6 +136,8 @@ try {
       <div class="floating-actions">
         <button id="actor-play-floating" type="button" aria-controls="journey">Pausar</button>
         <button id="actor-restart-floating" type="button" aria-controls="journey">Reiniciar</button>
+        <button id="actor-prev-floating" type="button" aria-controls="journey" disabled>Anterior</button>
+        <button id="actor-next-floating" type="button" aria-controls="journey">Siguiente</button>
       </div>
     </div>
     <div class="station-inspector" id="station-inspector" hidden>
@@ -506,6 +509,8 @@ const routes = [
 const actorStatus = document.getElementById('actor-status');
 const actorPlay = document.getElementById('actor-play');
 const floatingPlay = document.getElementById('actor-play-floating');
+const floatingPrev = document.getElementById('actor-prev-floating');
+const floatingNext = document.getElementById('actor-next-floating');
 const floatingPlayback = document.getElementById('floating-playback');
 const floatingStep = document.getElementById('floating-step');
 const actorPrev = document.getElementById('actor-prev');
@@ -647,6 +652,8 @@ function showActorStep(index, animate = true) {
   moveTransactionDot(index, animate, previous);
   actorPrev.disabled = index === 0;
   actorNext.disabled = index === actorSteps.length - 1;
+  floatingPrev.disabled = actorPrev.disabled;
+  floatingNext.disabled = actorNext.disabled;
 }
 
 function followTransactionDot() {
@@ -708,6 +715,15 @@ actorPlay.addEventListener('click', () => {
   if (mobileJourney.matches) followFrame = requestAnimationFrame(followTransactionDot);
 });
 floatingPlay.addEventListener('click', () => actorPlay.click());
+function moveFromFloatingControl(direction) {
+  const next = actorIndex + direction;
+  if (next < 0 || next >= actorSteps.length) return;
+  stopActorPlayback(true);
+  stationInspector.hidden = false;
+  showActorStep(next);
+}
+floatingPrev.addEventListener('click', () => moveFromFloatingControl(-1));
+floatingNext.addEventListener('click', () => moveFromFloatingControl(1));
 document.getElementById('actor-restart-floating').addEventListener('click', () => {
   stopActorPlayback();
   showActorStep(0, false);
