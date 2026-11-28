@@ -54,7 +54,8 @@ try {
   <p class="outcome">El registro permite comprobar qué organización declaró cada movimiento y si el PDF coincide con el registrado. La inspección del producto sigue siendo necesaria para verificar su calidad física.</p>
   <div class="demo card" id="demo-lote" hidden>
     <h3>Prueba la verificación</h3>
-    <p>Simulación con datos ficticios. El navegador calcula las huellas SHA-256 de dos versiones de un certificado de ejemplo.</p>
+    <p>Simulación con datos ficticios. Descarga el certificado original y comprueba su huella SHA-256 con una copia de ejemplo o con un PDF de tu equipo.</p>
+    <p><a href="./certificado-CAC-024.pdf" download>Descargar el certificado original de CAC-024 (PDF)</a></p>
     <form id="consulta-lote">
       <label for="codigo-lote">Código del lote</label>
       <input id="codigo-lote" value="CAC-024" required autocomplete="off" spellcheck="false">
@@ -73,7 +74,13 @@ try {
         <select id="version-certificado">
           <option value="original">Copia íntegra · humedad 7 %</option>
           <option value="modificada">Copia modificada · humedad 9 %</option>
+          <option value="archivo">Elegir un PDF de mi equipo</option>
         </select>
+        <div id="seleccion-pdf" hidden>
+          <label for="archivo-certificado">Selecciona tu copia en PDF</label>
+          <input id="archivo-certificado" type="file" accept=".pdf,application/pdf" disabled aria-describedby="privacidad-pdf">
+          <p id="privacidad-pdf">La comparación se hace en tu navegador. Tu archivo permanece en tu equipo.</p>
+        </div>
         <button class="button" type="submit">Comparar huellas</button>
       </form>
       <p id="estado-certificado" class="outcome" role="status"></p>
@@ -115,7 +122,9 @@ const lotStatus = document.getElementById('estado-lote');
 const certificateStatus = document.getElementById('estado-certificado');
 const certificateVersion = document.getElementById('version-certificado');
 const hashes = document.getElementById('huellas-certificado');
-const original = 'Certificado de calidad · CAC-024 · Humedad: 7 %';
+const registeredHash = '4880e60b41f31a692a7613ba90f710d783b61023a8c88be1075e16983620358f';
+const pdfPicker = document.getElementById('seleccion-pdf');
+const pdfInput = document.getElementById('archivo-certificado');
 let verificationAttempt = 0;
 
 function clearVerification() {
@@ -125,8 +134,7 @@ function clearVerification() {
   hashes.open = false;
 }
 
-async function fingerprint(text) {
-  const bytes = new TextEncoder().encode(text);
+async function fingerprint(bytes) {
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
@@ -143,14 +151,35 @@ lotCode.addEventListener('input', () => {
   historyPanel.hidden = true;
   lotStatus.textContent = '';
 });
-certificateVersion.addEventListener('change', clearVerification);
+certificateVersion.addEventListener('change', () => {
+  clearVerification();
+  const customFile = certificateVersion.value === 'archivo';
+  pdfPicker.hidden = !customFile;
+  pdfInput.disabled = !customFile;
+  pdfInput.required = customFile;
+});
+pdfInput.addEventListener('change', clearVerification);
 verification.addEventListener('submit', async event => {
   event.preventDefault();
   clearVerification();
   const attempt = verificationAttempt;
-  const received = certificateVersion.value === 'modificada' ? original.replace('7 %', '9 %') : original;
   try {
-    const [registeredHash, receivedHash] = await Promise.all([fingerprint(original), fingerprint(received)]);
+    const selection = certificateVersion.value;
+    let bytes;
+    if (selection === 'archivo') {
+      const file = pdfInput.files[0];
+      if (!file || await file.slice(0, 5).text() !== '%PDF-') {
+        if (attempt === verificationAttempt) certificateStatus.textContent = 'Selecciona un archivo PDF válido.';
+        return;
+      }
+      bytes = await file.arrayBuffer();
+    } else {
+      const filename = selection === 'modificada' ? 'certificado-CAC-024-modificado.pdf' : 'certificado-CAC-024.pdf';
+      const response = await fetch('./' + filename);
+      if (!response.ok) throw new Error('PDF de ejemplo no disponible');
+      bytes = await response.arrayBuffer();
+    }
+    const receivedHash = await fingerprint(bytes);
     if (attempt !== verificationAttempt) return;
     document.getElementById('huella-registrada').textContent = registeredHash;
     document.getElementById('huella-recibida').textContent = receivedHash;
@@ -159,7 +188,7 @@ verification.addEventListener('submit', async event => {
       ? 'Coincide. El certificado recibido es idéntico al registrado en esta simulación.'
       : 'No coincide. El certificado recibido difiere del registrado. Solicita una copia al exportador antes de aceptarlo.';
   } catch {
-    if (attempt === verificationAttempt) certificateStatus.textContent = 'El navegador no pudo calcular las huellas. Vuelve a intentarlo desde la página HTTPS.';
+    if (attempt === verificationAttempt) certificateStatus.textContent = 'No se pudo leer o verificar el PDF. Vuelve a intentarlo.';
   }
 });
 demo.hidden = false;
