@@ -40,6 +40,12 @@
 @media(max-width:42rem){.topology-frame .fabric-topology{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(5,auto)}.topology-producer,.topology-exporter,.topology-channel,.topology-orderer,.topology-ledger{grid-area:auto;justify-self:stretch}}
 .fabric-topology{padding-inline:28px 10px}.topology-node{border-color:color-mix(in srgb,var(--line) 55%,var(--bg));box-shadow:none}.topology-node.is-active{outline:0;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:inset .2rem 0 var(--accent);animation:none}.topology-channel{border-width:1px}.topology-parts{align-items:center}.topology-parts+.topology-parts{padding-top:.55rem;border-top:1px solid var(--line)}.topology-links polyline{stroke-width:1.3}.topology-links .current-route{stroke-width:2.5}.actor-scenario{margin-bottom:.5rem}
 .component-flow{display:grid;gap:.45rem}.component-flow .topology-parts{gap:.3rem}.component-flow .component-edge{padding:0;border:0;background:none;color:var(--accent);font-weight:700}.component-flow .component-identity{margin:0;padding-top:.45rem;border-top:1px dashed var(--line);color:var(--muted);font-size:.875rem}.component-identity strong{margin-inline-end:.3em}.ledger-blocks button{font:inherit;font-weight:700;padding:.15rem .45rem;border-radius:.3rem;border:1px solid var(--accent);background:var(--panel);color:var(--accent);cursor:pointer}.block-inspector{margin-top:.8rem;padding:.8rem;border:1px solid var(--line);border-radius:.45rem;background:var(--bg);overflow-wrap:anywhere}.block-inspector h5{font-size:1rem;margin:0}.block-inspector p{margin:.3rem 0}.block-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin-top:.65rem}.block-compare article{padding:.65rem;border:1px solid var(--line);border-radius:.35rem}.block-compare article[aria-current="true"]{border-color:var(--accent);box-shadow:inset .2rem 0 var(--accent)}.block-compare dl{margin:.35rem 0 0}.block-compare dd{margin:0 0 .35rem}@media(max-width:42rem){.block-compare{grid-template-columns:1fr}}
+.channel-corridor .connection-port{fill:var(--bg);stroke:var(--accent);stroke-width:1.4}
+.topology-channel{border-radius:.75rem}.channel-track{height:1.65rem;margin-top:.3rem;position:relative}
+.channel-track::before{content:'';position:absolute;inset:50% 0 auto;border-top:2px solid var(--line)}
+.channel-track::after{content:'';position:absolute;width:.55rem;height:.55rem;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--accent)}
+.channel-corridor{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}
+.channel-corridor polyline{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <script>
 try {
@@ -96,6 +102,7 @@ try {
       </div>
       <div class="topology-node topology-channel" data-stage="1 2 3 4 5">
         <h4><span class="topology-icon" aria-hidden="true">◇</span>Canal de trazabilidad</h4>
+        <div class="channel-track" id="channel-track" aria-hidden="true"></div>
       </div>
       <div class="topology-node topology-orderer" data-stage="3">
         <h4>Organización de ordenamiento</h4>
@@ -120,6 +127,7 @@ try {
           </div>
         </div>
       </div>
+      <svg class="channel-corridor" aria-hidden="true" focusable="false"><g id="channel-corridor"></g></svg>
       <span class="transaction-dot" id="transaction-dot" aria-hidden="true" hidden></span>
     </div>
     </div>
@@ -487,6 +495,7 @@ let actorTimer;
 let dotAnimation;
 const connectionLayer = document.getElementById('topology-connections');
 const currentRoute = document.getElementById('topology-current');
+const channelCorridor = document.getElementById('channel-corridor');
 const ledger = document.getElementById('route-ledger');
 const worldState = document.getElementById('world-state');
 const ledgerStatus = document.getElementById('ledger-status');
@@ -534,18 +543,49 @@ function moveTransactionDot(index, animate) {
   const bounds = topology.getBoundingClientRect();
   const stacked = matchMedia('(max-width: 42rem)').matches;
   const channelBounds = topology.querySelector(channel).getBoundingClientRect();
+  const track = document.getElementById('channel-track').getBoundingClientRect();
+  const channelCenter = [
+    track.left - bounds.left + track.width / 2,
+    track.top - bounds.top + track.height / 2,
+  ];
   const anchors = new Map([...new Set(routes.flatMap(route => route.points))].map(selector => {
+    if (selector === channel) return [selector, channelCenter];
     const element = topology.querySelector(selector);
     const point = element.getBoundingClientRect();
     const card = element.closest('.topology-node').getBoundingClientRect();
     const y = point.top - bounds.top + point.height / 2;
     if (stacked) return [selector, [card.left - bounds.left, y]];
-    if (selector === channel || selector === '#route-ledger') {
-      return [selector, [card.left + card.width / 2 - bounds.left, (selector === channel ? card.bottom : card.top) - bounds.top]];
+    if (selector === '#route-ledger') {
+      return [selector, [card.left + card.width / 2 - bounds.left, card.top - bounds.top]];
     }
     return [selector, [(selector === '#route-orderer' ? card.left : card.right) - bounds.left, y]];
   }));
+  function channelPort(other) {
+    if (stacked) return [channelBounds.left - bounds.left, channelCenter[1]];
+    if (other === '#route-ledger') return [channelCenter[0], channelBounds.bottom - bounds.top];
+    const edge = other === '#route-orderer' ? channelBounds.right : channelBounds.left;
+    return [edge - bounds.left, channelCenter[1]];
+  }
   function segment(from, to) {
+    if (from === channel || to === channel) {
+      const other = from === channel ? to : from;
+      const [x, y] = anchors.get(other);
+      const port = channelPort(other);
+      const [px, py] = port;
+      let path;
+      if (stacked) {
+        const lane = 3 + 4 * topologyPorts.indexOf(other);
+        path = [[x, y], [lane, y], [lane, py], port];
+      } else if (other === '#route-ledger') {
+        const level = (y + py) / 2;
+        path = [[x, y], [x, level], [px, level], port];
+      } else {
+        const lane = px + (other === '#route-orderer' ? 10 : -5 - 6 * topologyPorts.indexOf(other));
+        path = [[x, y], [lane, y], [lane, py], port];
+      }
+      path.push(channelCenter);
+      return from === channel ? path.reverse() : path;
+    }
     const [x1, y1] = anchors.get(from);
     const [x2, y2] = anchors.get(to);
     if (stacked) {
@@ -554,16 +594,6 @@ function moveTransactionDot(index, animate) {
       return [[x1, y1], [lane, y1], [lane, y2], [x2, y2]];
     }
     if (x1 === x2) return [[x1, y1], [x2, y2]];
-    if (from === channel || to === channel) {
-      const other = from === channel ? to : from;
-      if (other === '#route-ledger') {
-        const y = (y1 + y2) / 2;
-        return [[x1, y1], [x1, y], [x2, y], [x2, y2]];
-      }
-      const outside = other === '#route-orderer' ? channelBounds.right + 8 : channelBounds.left - 5 - 6 * topologyPorts.indexOf(other);
-      const x = outside - bounds.left;
-      return [[x1, y1], [x, y1], [x, y2], [x2, y2]];
-    }
     const middle = (x1 + x2) / 2;
     return [[x1, y1], [middle, y1], [middle, y2], [x2, y2]];
   }
@@ -572,6 +602,25 @@ function moveTransactionDot(index, animate) {
     line.setAttribute('points', svgPoints(segment(...endpoints)));
   }
   const waypoints = routes[index].points;
+  channelCorridor.replaceChildren();
+  const activePorts = new Set();
+  for (let i = 1; i < waypoints.length; i++) {
+    if (waypoints[i - 1] === channel) activePorts.add(waypoints[i]);
+    if (waypoints[i] === channel) activePorts.add(waypoints[i - 1]);
+  }
+  for (const other of activePorts) {
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    line.setAttribute('points', svgPoints([channelPort(other), channelCenter]));
+    channelCorridor.append(line);
+    for (const [x, y] of [channelPort(other), anchors.get(other)]) {
+      const port = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      port.setAttribute('class', 'connection-port');
+      port.setAttribute('cx', x);
+      port.setAttribute('cy', y);
+      port.setAttribute('r', 3);
+      channelCorridor.append(port);
+    }
+  }
   const points = [anchors.get(waypoints[0])];
   for (let i = 1; i < waypoints.length; i++) points.push(...segment(waypoints[i - 1], waypoints[i]).slice(1));
   currentRoute.setAttribute('points', svgPoints(points));
