@@ -39,6 +39,7 @@
 @media(max-width:30rem){.topology-frame .fabric-topology{grid-template-rows:repeat(5,auto)}.topology-ledger{grid-area:auto}.ledger-parts{grid-template-columns:1fr}}
 @media(max-width:42rem){.topology-frame .fabric-topology{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(5,auto)}.topology-producer,.topology-exporter,.topology-channel,.topology-orderer,.topology-ledger{grid-area:auto;justify-self:stretch}}
 .fabric-topology{padding-inline:28px 10px}.topology-node{border-color:color-mix(in srgb,var(--line) 55%,var(--bg));box-shadow:none}.topology-node.is-active{outline:0;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:inset .2rem 0 var(--accent);animation:none}.topology-channel{border-width:1px}.topology-parts{align-items:center}.topology-parts+.topology-parts{padding-top:.55rem;border-top:1px solid var(--line)}.topology-links polyline{stroke-width:1.3}.topology-links .current-route{stroke-width:2.5}.actor-scenario{margin-bottom:.5rem}
+.component-flow{display:grid;gap:.45rem}.component-flow .topology-parts{gap:.3rem}.component-flow .component-edge{padding:0;border:0;background:none;color:var(--accent);font-weight:700}.component-flow .component-identity{margin:0;padding-top:.45rem;border-top:1px dashed var(--line);color:var(--muted);font-size:.875rem}.component-identity strong{margin-inline-end:.3em}.ledger-blocks button{font:inherit;font-weight:700;padding:.15rem .45rem;border-radius:.3rem;border:1px solid var(--accent);background:var(--panel);color:var(--accent);cursor:pointer}.block-inspector{margin-top:.8rem;padding:.8rem;border:1px solid var(--line);border-radius:.45rem;background:var(--bg);overflow-wrap:anywhere}.block-inspector h5{font-size:1rem;margin:0}.block-inspector p{margin:.3rem 0}.block-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin-top:.65rem}.block-compare article{padding:.65rem;border:1px solid var(--line);border-radius:.35rem}.block-compare article[aria-current="true"]{border-color:var(--accent);box-shadow:inset .2rem 0 var(--accent)}.block-compare dl{margin:.35rem 0 0}.block-compare dd{margin:0 0 .35rem}@media(max-width:42rem){.block-compare{grid-template-columns:1fr}}
 </style>
 <script>
 try {
@@ -79,27 +80,45 @@ try {
       </svg>
       <div class="topology-node topology-producer" data-stage="2 4">
         <h4><span class="topology-icon" aria-hidden="true">▦</span>Productor acuícola</h4>
-        <div class="topology-parts"><span class="topology-component" id="route-peer-productor"><span class="topology-icon" aria-hidden="true">▤</span>Peer</span><span>Ledger del canal</span><span>MSP</span></div>
+        <div class="component-flow">
+          <div class="topology-parts"><span class="topology-component" id="route-peer-productor"><span class="topology-icon" aria-hidden="true">▤</span>Peer</span><span class="component-edge" role="img" aria-label="lee y escribe">⇄</span><span>Ledger del canal</span></div>
+          <p class="component-identity"><strong>MSP</strong> define las identidades del peer.</p>
+        </div>
       </div>
       <div class="topology-node topology-exporter" data-stage="0 1 2 4">
         <h4><span class="topology-icon" aria-hidden="true">▦</span>Planta procesadora</h4>
-        <div class="topology-parts"><span class="topology-component" id="route-odoo"><span class="topology-icon" aria-hidden="true">▣</span>Odoo</span><span class="topology-component" id="route-gateway"><span class="topology-icon" aria-hidden="true">⇄</span>Gateway</span></div>
-        <div class="topology-parts"><span class="topology-component" id="route-peer-exportador"><span class="topology-icon" aria-hidden="true">▤</span>Peer</span><span>Ledger del canal</span><span>MSP</span></div>
+        <div class="component-flow">
+          <div class="topology-parts"><span class="topology-component" id="route-odoo"><span class="topology-icon" aria-hidden="true">▣</span>Odoo</span><span class="component-edge" role="img" aria-label="envía al conector">→</span><span>Conector Nexblo</span><span class="component-edge" role="img" aria-label="envía a Gateway">→</span><span class="topology-component" id="route-gateway">Gateway</span></div>
+          <div class="topology-parts"><span class="topology-component" id="route-peer-exportador"><span class="topology-icon" aria-hidden="true">▤</span>Peer</span><span class="component-edge" role="img" aria-label="lee y escribe">⇄</span><span>Ledger del canal</span></div>
+          <p class="component-identity"><strong>Gateway → Peer</strong> El servicio Gateway se ejecuta en un peer.</p>
+          <p class="component-identity"><strong>MSP</strong> define las identidades de la planta.</p>
+        </div>
       </div>
       <div class="topology-node topology-channel" data-stage="1 2 3 4 5">
         <h4><span class="topology-icon" aria-hidden="true">◇</span>Canal de trazabilidad</h4>
       </div>
       <div class="topology-node topology-orderer" data-stage="3">
         <h4>Organización de ordenamiento</h4>
-        <div class="topology-parts"><span class="topology-component" id="route-orderer"><span class="topology-icon" aria-hidden="true">☷</span>Orderer</span><span>MSP</span></div>
+        <div class="component-flow">
+          <div class="topology-parts"><span class="topology-component" id="route-orderer"><span class="topology-icon" aria-hidden="true">☷</span>Orderer</span><span class="component-edge" role="img" aria-label="agrupa transacciones en">→</span><span>Bloques del canal</span></div>
+          <p class="component-identity"><strong>MSP</strong> define las identidades del servicio de ordenamiento.</p>
+        </div>
       </div>
       <div class="topology-node topology-ledger" id="route-ledger">
         <h4><span class="topology-icon" aria-hidden="true">▤</span>Ledger del canal · copia en cada peer</h4>
         <div class="ledger-parts">
           <div class="ledger-part"><strong>World State</strong><p id="world-state">CAM-031 · En traslado a la planta</p></div>
-          <div class="ledger-part"><strong>Cadena de bloques</strong><p class="ledger-blocks"><span>Bloque 40</span><span aria-hidden="true">→</span><span>Bloque 41</span><span id="ledger-connector" aria-hidden="true" hidden>→</span><span id="ledger-new-block" data-new hidden>Bloque 42</span></p></div>
+          <div class="ledger-part"><strong>Cadena de bloques</strong><p class="ledger-blocks"><span>Bloque 40</span><span aria-hidden="true">→</span><span>Bloque 41</span><span id="ledger-connector" aria-hidden="true" hidden>→</span><button id="ledger-new-block" type="button" aria-expanded="false" aria-controls="block-inspector" hidden>Bloque 42</button></p></div>
         </div>
         <p id="ledger-status" role="status">Estado del ejemplo antes de validar la recepción.</p>
+        <div class="block-inspector" id="block-inspector" hidden>
+          <h5>Bloque 42 · Comparación simulada de CAM-031</h5>
+          <p>ID de la transacción <code id="block-tx-id"></code></p>
+          <div class="block-compare">
+            <article id="block-valid"><strong>Transacción válida</strong><dl><dt>Código de validación</dt><dd><code>VALID</code></dd><dt>World State antes</dt><dd>En traslado a la planta</dd><dt>World State después</dt><dd>Recepción y congelación confirmadas</dd></dl></article>
+            <article id="block-invalid"><strong>Transacción inválida</strong><dl><dt>Código de validación</dt><dd><code>MVCC_READ_CONFLICT</code></dd><dt>World State antes</dt><dd>En traslado a la planta</dd><dt>World State después</dt><dd>En traslado a la planta</dd></dl></article>
+          </div>
+        </div>
       </div>
       <span class="transaction-dot" id="transaction-dot" aria-hidden="true" hidden></span>
     </div>
@@ -473,12 +492,24 @@ const worldState = document.getElementById('world-state');
 const ledgerStatus = document.getElementById('ledger-status');
 const scenario = document.getElementById('actor-scenario');
 const invalidScenario = () => scenario.value === 'invalid';
+const block = document.getElementById('ledger-new-block');
+const blockInspector = document.getElementById('block-inspector');
+document.getElementById('block-tx-id').textContent = txId;
+block.addEventListener('click', () => {
+  blockInspector.hidden = !blockInspector.hidden;
+  block.setAttribute('aria-expanded', String(!blockInspector.hidden));
+});
 function showLedger(committed) {
   const invalid = invalidScenario();
   worldState.textContent = committed && !invalid ? 'CAM-031 · Recepción y congelación confirmadas' : 'CAM-031 · En traslado a la planta';
-  const block = document.getElementById('ledger-new-block');
   block.hidden = !committed;
-  block.textContent = committed ? 'Bloque 42 · Transacción ' + (invalid ? 'inválida' : 'válida') : 'Bloque 42';
+  block.textContent = committed ? 'Abrir bloque 42 · ' + (invalid ? 'Inválida' : 'Válida') : 'Bloque 42';
+  document.getElementById('block-valid').setAttribute('aria-current', String(committed && !invalid));
+  document.getElementById('block-invalid').setAttribute('aria-current', String(committed && invalid));
+  if (!committed) {
+    blockInspector.hidden = true;
+    block.setAttribute('aria-expanded', 'false');
+  }
   document.getElementById('ledger-connector').hidden = !committed;
   ledger.classList.toggle('is-active', committed && actorIndex === 4);
   const status = !committed ? 'Estado del ejemplo antes de validar la recepción.' : invalid
