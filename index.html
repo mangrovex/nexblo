@@ -122,7 +122,7 @@ const lotStatus = document.getElementById('estado-lote');
 const certificateStatus = document.getElementById('estado-certificado');
 const certificateVersion = document.getElementById('version-certificado');
 const hashes = document.getElementById('huellas-certificado');
-const registeredHash = '4880e60b41f31a692a7613ba90f710d783b61023a8c88be1075e16983620358f';
+const registeredHash = 'ccbb55388c652da68e3f50e826f90cfcd02fce53010eb9a91f0c4b67fa1e08e3';
 const pdfPicker = document.getElementById('seleccion-pdf');
 const pdfInput = document.getElementById('archivo-certificado');
 let verificationAttempt = 0;
@@ -139,12 +139,15 @@ async function fingerprint(bytes) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-lookup.addEventListener('submit', event => {
-  event.preventDefault();
+function showLotHistory() {
   clearVerification();
   const found = lotCode.value.trim().toUpperCase() === 'CAC-024';
   historyPanel.hidden = !found;
   lotStatus.textContent = found ? 'CAC-024 encontrado. Hay tres eventos en su historial.' : 'Lote no encontrado. Prueba con CAC-024.';
+}
+lookup.addEventListener('submit', event => {
+  event.preventDefault();
+  showLotHistory();
 });
 lotCode.addEventListener('input', () => {
   clearVerification();
@@ -192,6 +195,11 @@ verification.addEventListener('submit', async event => {
   }
 });
 demo.hidden = false;
+const requestedLot = new URLSearchParams(window.location.search).get('lote');
+if (requestedLot) {
+  lotCode.value = requestedLot;
+  showLotHistory();
+}
 </script>
 </body>
 </html>
