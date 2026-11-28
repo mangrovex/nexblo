@@ -80,6 +80,7 @@ body{font-family:"Montserrat Alternates",system-ui,sans-serif;letter-spacing:.01
 @media(max-width:42rem){.journey-lines .journey-progress{stroke-width:6}.journey .actor-flow .card[aria-current="step"] .station-button{box-shadow:0 0 0 2px var(--accent)}}
 .journey-lines .journey-progress{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--accent) 68%,transparent))}
 .journey [aria-current="step"] .journey-stop{outline:2px solid var(--accent);outline-offset:4px}
+.demo-unavailable{font:inherit;font-weight:750;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:not-allowed}.demo-unavailable:focus-visible{outline:2px solid var(--accent);outline-offset:3px}#demo-status{color:var(--accent);font-weight:700}
 </style>
 <script>
 try {
@@ -251,8 +252,9 @@ try {
 <section id="iniciativa"><h2>Por qué nace Nexblo</h2><p>La creación de la <a href="https://www.camarablockchainec.org/">Cámara Ecuatoriana de Blockchain y Web3</a> abre un espacio para conversar sobre aplicaciones concretas de esta tecnología. En las empresas hay una necesidad práctica detrás de esa conversación. Incluso con sus procesos bien organizados en Odoo, compartir evidencia con un cliente, proveedor o auditor todavía puede implicar reenviar archivos, confirmar versiones y conciliar registros.</p><p>Por eso MangroveX, con el apoyo y soporte de Manexware, lanza Nexblo. Odoo conserva la operación diaria y Hyperledger Fabric aporta un registro compartido para las transacciones que requieren verificación entre organizaciones. El primer caso de aplicación se enfoca en trazabilidad exportadora y verificación documental.</p></section>
 <section id="solicitar-demo">
   <h2>Solicita una demo de Nexblo</h2>
-  <p>Cuéntanos qué proceso quieres trazar o qué documentos necesitas verificar desde Odoo. En el formulario de Manexware, indica «Demo de Nexblo» en el asunto.</p>
-  <a class="button" href="https://www.manexware.com/contactus">Solicitar una demo</a>
+  <p>Estamos preparando las solicitudes de demo de Nexblo.</p>
+  <button class="button demo-unavailable" id="demo-unavailable" type="button" aria-disabled="true" aria-describedby="demo-status">Solicitar una demo</button>
+  <p id="demo-status" role="status"></p>
 </section>
 <section id="odoo-enterprise">
   <h2>¿Quieres implementar Odoo Enterprise?</h2>
@@ -492,6 +494,8 @@ const actorPrev = document.getElementById('actor-prev');
 const actorNext = document.getElementById('actor-next');
 let actorIndex = 0;
 let actorTimer;
+let followFrame;
+const mobileJourney = matchMedia('(max-width: 42rem)');
 let dotAnimation;
 let progressAnimation;
 let journeySize;
@@ -623,9 +627,26 @@ function showActorStep(index, animate = true) {
   actorNext.disabled = index === actorSteps.length - 1;
 }
 
+function followTransactionDot() {
+  followFrame = undefined;
+  if (actorTimer === undefined || !mobileJourney.matches) return;
+  const {top, height} = transactionDot.getBoundingClientRect();
+  const center = top + height / 2;
+  const min = window.innerHeight * .3;
+  const max = window.innerHeight * .65;
+  const distance = center < min ? center - min : center > max ? center - max : 0;
+  if (Math.abs(distance) >= 1) {
+    const increment = reducedMotion.matches ? distance : Math.sign(distance) * Math.max(1, Math.round(Math.abs(distance) * .12));
+    window.scrollBy({top: increment, behavior: 'instant'});
+  }
+  followFrame = requestAnimationFrame(followTransactionDot);
+}
+
 function stopActorPlayback() {
   clearInterval(actorTimer);
   actorTimer = undefined;
+  if (followFrame !== undefined) cancelAnimationFrame(followFrame);
+  followFrame = undefined;
   actorPlay.textContent = actorIndex === actorSteps.length - 1 ? 'Repetir recorrido' : 'Reproducir recorrido';
 }
 
@@ -645,9 +666,15 @@ actorPlay.addEventListener('click', () => {
   }
   actorPlay.textContent = 'Pausar recorrido';
   actorTimer = setInterval(() => {
-    showActorStep(actorIndex + 1);
     if (actorIndex === actorSteps.length - 1) stopActorPlayback();
+    else showActorStep(actorIndex + 1);
   }, 2600);
+  if (mobileJourney.matches) followFrame = requestAnimationFrame(followTransactionDot);
+});
+mobileJourney.addEventListener('change', () => {
+  if (actorTimer !== undefined && mobileJourney.matches && followFrame === undefined) {
+    followFrame = requestAnimationFrame(followTransactionDot);
+  }
 });
 
 actorPrev.addEventListener('click', () => {
@@ -664,7 +691,6 @@ actorSteps.forEach((step, index) => {
   const button = step.querySelector('.station-button');
   button.setAttribute('aria-controls', 'station-inspector');
   button.addEventListener('click', () => {
-    const before = button.getBoundingClientRect().top;
     stopActorPlayback();
     const closing = actorIndex === index && !stationInspector.hidden && !inspectorClosing;
     inspectorAnimation?.cancel();
@@ -689,8 +715,6 @@ actorSteps.forEach((step, index) => {
     actorJson.open = true;
     showActorStep(index, false);
     if (!reducedMotion.matches) inspectorAnimation = stationInspector.animate([closed, opened], {duration: 230, easing: 'ease-out'});
-    const shift = button.getBoundingClientRect().top - before;
-    if (shift) window.scrollBy({top: shift, behavior: 'instant'});
   });
 });
 document.getElementById('actor-copy').addEventListener('click', async () => {
@@ -721,6 +745,9 @@ reducedMotion.addEventListener('change', () => moveTransactionDot(actorIndex, fa
 transactionDot.hidden = false;
 document.getElementById('actor-controls').hidden = false;
 actorStatus.hidden = false;
+document.getElementById('demo-unavailable').addEventListener('click', () => {
+  document.getElementById('demo-status').textContent = 'Muy pronto';
+});
 </script>
 </body>
 </html>
