@@ -51,6 +51,11 @@
 .journey .actor-flow li:nth-child(1){grid-area:1/1}.journey .actor-flow li:nth-child(2){grid-area:1/2}.journey .actor-flow li:nth-child(3){grid-area:2/2}.journey .actor-flow li:nth-child(4){grid-area:2/1}.journey .actor-flow li:nth-child(5){grid-area:3/1}.journey .actor-flow li:nth-child(6){grid-area:3/2}.journey .transaction-dot{width:.65rem;height:.65rem;margin:-.325rem}
 .technical-topology summary{cursor:pointer;color:var(--accent);font-weight:700}.technical-topology .fabric-topology{grid-template-rows:auto auto;padding:0;margin-top:1rem}
 @media(max-width:42rem){.journey .actor-flow{grid-template-columns:1fr;padding:0 0 0 2.6rem;gap:.8rem}.journey .actor-flow li:nth-child(n){grid-area:auto;margin-top:0;padding-top:1.8rem}.journey-stop{left:-1.35rem;top:2rem;width:2rem;height:2rem;font-size:1rem}.technical-topology .fabric-topology{grid-template-rows:repeat(4,auto)}}
+.journey .actor-flow .card{padding:0}.journey .actor-flow .card::before{pointer-events:none;font-size:.8rem}
+.station-button{display:block;width:100%;height:100%;padding:.68rem .8rem;text-align:start;font:inherit;color:var(--ink);background:transparent;border:0;border-radius:inherit;cursor:pointer}
+.station-button:hover{background:var(--bg)}.station-button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.station-actor,.station-title{display:block;line-height:1.3}.station-actor{font-size:.82rem;font-weight:650;color:var(--accent);padding-inline-end:3.65rem}.station-title{font-weight:750;margin-top:.2rem}
+@media(max-width:42rem){.journey .actor-flow li:nth-child(n){padding:0}.journey-stop{top:50%}}
 </style>
 <script>
 try {
@@ -107,12 +112,12 @@ try {
       </svg>
       <span class="transaction-dot" id="transaction-dot" aria-hidden="true" hidden></span>
     <ol class="actor-flow" id="actor-flow">
-      <li class="card"><span class="journey-stop" aria-hidden="true">▣</span><p class="kicker">Planta procesadora · Odoo</p><h3>Confirma la recepción</h3><p>La planta recibe el camarón del productor, registra la recepción y conserva el certificado en Odoo.</p></li>
-      <li class="card"><span class="journey-stop" aria-hidden="true">⇄</span><p class="kicker">Conector Nexblo · Gateway</p><h3>Envía la propuesta</h3><p>El conector firma una propuesta con la identidad de la planta. Incluye el lote, el tipo de evento y la huella del certificado.</p></li>
-      <li class="card"><span class="journey-stop" aria-hidden="true">✓</span><p class="kicker">Organizaciones que endosan</p><h3>Ejecutan el chaincode</h3><p>Los nodos requeridos por la política simulan el cambio y firman el resultado. En este paso el registro aún conserva su estado anterior.</p></li>
-      <li class="card"><span class="journey-stop" aria-hidden="true">▦</span><p class="kicker">Servicio de ordenamiento</p><h3>Forma un bloque</h3><p>El conector firma la transacción endosada y la entrega a Gateway. El servicio de ordenamiento la agrupa en un bloque y lo distribuye.</p></li>
-      <li class="card"><span class="journey-stop" aria-hidden="true">▤</span><p class="kicker">Nodos del canal</p><h3>Validan y registran</h3><p>Los nodos comprueban los endosos y la consistencia de los datos. Si la transacción es válida, el evento pasa a formar parte del historial consultable.</p></li>
-      <li class="card"><span class="journey-stop" aria-hidden="true">⌕</span><p class="kicker">Comprador o auditor</p><h3>Consulta la evidencia</h3><p>Con acceso autorizado, revisa el historial del lote y compara la huella registrada con la del certificado que recibió.</p></li>
+      <li class="card"><button type="button" class="station-button" aria-controls="actor-message actor-json"><span class="journey-stop" aria-hidden="true">▣</span><span class="station-actor">Planta procesadora · Odoo</span><span class="station-title">Confirma la recepción</span></button></li>
+      <li class="card"><button type="button" class="station-button" aria-controls="actor-message actor-json"><span class="journey-stop" aria-hidden="true">⇄</span><span class="station-actor">Conector Nexblo · Gateway</span><span class="station-title">Envía la propuesta</span></button></li>
+      <li class="card"><button type="button" class="station-button" aria-controls="actor-message actor-json"><span class="journey-stop" aria-hidden="true">✓</span><span class="station-actor">Organizaciones que endosan</span><span class="station-title">Ejecutan el chaincode</span></button></li>
+      <li class="card"><button type="button" class="station-button" aria-controls="actor-message actor-json"><span class="journey-stop" aria-hidden="true">▦</span><span class="station-actor">Servicio de ordenamiento</span><span class="station-title">Forma un bloque</span></button></li>
+      <li class="card"><button type="button" class="station-button" aria-controls="actor-message actor-json"><span class="journey-stop" aria-hidden="true">▤</span><span class="station-actor">Nodos del canal</span><span class="station-title">Validan y registran</span></button></li>
+      <li class="card"><button type="button" class="station-button" aria-controls="actor-message actor-json"><span class="journey-stop" aria-hidden="true">⌕</span><span class="station-actor">Comprador o auditor</span><span class="station-title">Consulta la evidencia</span></button></li>
     </ol>
     </div>
       <div class="topology-node topology-ledger" id="route-ledger">
@@ -573,7 +578,7 @@ function showActorStep(index, animate = true) {
     if (position === index) step.setAttribute('aria-current', 'step');
     else step.removeAttribute('aria-current');
   });
-  actorStatus.textContent = 'Paso ' + (index + 1) + ' de ' + actorSteps.length + ' · ' + actorSteps[index].querySelector('h3').textContent;
+  actorStatus.textContent = 'Paso ' + (index + 1) + ' de ' + actorSteps.length + ' · ' + actorSteps[index].querySelector('.station-title').textContent;
   const invalid = invalidScenario();
   actorMessage.textContent = invalid && index === 4
     ? 'Los peers detectan que la versión leída ya cambió. Conservan la transacción en el bloque 42 con el código MVCC_READ_CONFLICT. El World State se mantiene.'
@@ -624,6 +629,14 @@ actorPrev.addEventListener('click', () => {
 actorNext.addEventListener('click', () => {
   showActorStep(Math.min(actorSteps.length - 1, actorIndex + 1));
   stopActorPlayback();
+});
+actorSteps.forEach((step, index) => {
+  step.querySelector('.station-button').addEventListener('click', () => {
+    stopActorPlayback();
+    showActorStep(index, false);
+    actorJson.open = true;
+    actorMessage.scrollIntoView({block: 'nearest'});
+  });
 });
 document.getElementById('actor-copy').addEventListener('click', async () => {
   const json = actorJsonCode.textContent;
