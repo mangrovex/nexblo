@@ -12,6 +12,7 @@
 .theme{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:.35rem;padding:.25rem .65rem;cursor:pointer}.theme:focus-visible{outline:2px solid var(--accent);outline-offset:4px}nav{align-items:center}
 .integration{margin:1.5rem 0}.integration figcaption{margin-bottom:.75rem;font-weight:700}.pipeline{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.5rem}.pipeline li{position:relative}.pipeline li+li::before{content:'→';position:absolute;left:-1.25rem;top:1.2rem;color:var(--accent)}.pipeline p{margin-bottom:0}.trace{padding-left:1.4rem}.trace li+li{margin-top:.7rem}.outcome{border-inline-start:.3rem solid var(--accent);padding-inline-start:1rem}@media(max-width:48rem){.pipeline{grid-template-columns:1fr}.pipeline li+li::before{content:'↓';left:1.3rem;top:-1.55rem}}
 .demo{margin-top:1.5rem}.demo input,.demo select{display:block;max-width:100%;margin:.35rem 0 .8rem;padding:.5rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:.35rem;font:inherit}.demo button{font:inherit;font-weight:750;border:0;cursor:pointer}.demo :focus-visible{outline:2px solid var(--accent);outline-offset:4px}.demo code{overflow-wrap:anywhere}
+.fabric-event{border:1px solid var(--line);border-radius:.35rem;padding:.55rem .75rem}.fabric-event summary{cursor:pointer;color:var(--ink);font-weight:650}.fabric-event dl{display:grid;grid-template-columns:minmax(8rem,max-content) minmax(0,1fr);gap:.3rem .75rem}.fabric-event dd{margin:0;overflow-wrap:anywhere}.fabric-event dt{font-weight:650}@media(max-width:36rem){.fabric-event dl{grid-template-columns:1fr}.fabric-event dd+dt{margin-top:.45rem}}
 </style>
 <script>
 try {
@@ -64,15 +65,76 @@ try {
     <p id="estado-lote" role="status"></p>
     <div id="historial-lote" hidden>
       <h3 id="titulo-historial"></h3>
+      <p>Abre un evento para ver su registro simulado en Hyperledger Fabric. Las organizaciones y los IDs son ficticios.</p>
       <ol class="trace" id="historial-cacao" hidden>
-        <li><strong>5 de octubre de 2026 · Productor.</strong> Entregó el lote al exportador.</li>
-        <li><strong>6 de octubre de 2026 · Exportador.</strong> Confirmó la recepción en Odoo y registró el certificado de calidad.</li>
-        <li><strong>8 de octubre de 2026 · Exportador.</strong> Vinculó el lote con el despacho al comprador.</li>
+        <li>
+          <details class="fabric-event">
+            <summary>5 de octubre · Entrega al exportador</summary>
+            <p>Entregó el lote al exportador.</p>
+            <dl>
+              <dt>ID de transacción</dt><dd><code>9ee2f3247bbb2bde5cb8b3f6e921ee177a76a33c612618320f0d572c360000ad</code></dd>
+              <dt>Fecha del evento</dt><dd><time datetime="2026-10-05">5 de octubre de 2026</time></dd>
+              <dt>Organización</dt><dd>Productor de cacao</dd>
+            </dl>
+          </details>
+        </li>
+        <li>
+          <details class="fabric-event">
+            <summary>6 de octubre · Recepción y registro del certificado</summary>
+            <p>Confirmó la recepción en Odoo y registró el certificado de calidad.</p>
+            <dl>
+              <dt>ID de transacción</dt><dd><code>b54c704dae47f8151335c5aece5ed377e2820aa6e163783eee8ea436e21a285c</code></dd>
+              <dt>Fecha del evento</dt><dd><time datetime="2026-10-06">6 de octubre de 2026</time></dd>
+              <dt>Organización</dt><dd>Exportador de cacao</dd>
+            </dl>
+          </details>
+        </li>
+        <li>
+          <details class="fabric-event">
+            <summary>8 de octubre · Despacho al comprador</summary>
+            <p>Vinculó el lote con el despacho al comprador.</p>
+            <dl>
+              <dt>ID de transacción</dt><dd><code>aa644c50fc9f75ef5672ee2f3f6afe98eb9aa112162861c92d0f429c64afdfd0</code></dd>
+              <dt>Fecha del evento</dt><dd><time datetime="2026-10-08">8 de octubre de 2026</time></dd>
+              <dt>Organización</dt><dd>Exportador de cacao</dd>
+            </dl>
+          </details>
+        </li>
       </ol>
       <ol class="trace" id="historial-camaron" hidden>
-        <li><strong>12 de octubre de 2026 · Productor acuícola.</strong> Registró la cosecha del lote CAM-031 y su traslado refrigerado a la planta.</li>
-        <li><strong>13 de octubre de 2026 · Planta procesadora.</strong> Confirmó la recepción en Odoo, registró la congelación y vinculó el certificado de calidad.</li>
-        <li><strong>15 de octubre de 2026 · Exportador.</strong> Vinculó CAM-031 con el despacho y registró una temperatura de −18 °C.</li>
+        <li>
+          <details class="fabric-event">
+            <summary>12 de octubre · Cosecha y traslado refrigerado</summary>
+            <p>Registró la cosecha del lote CAM-031 y su traslado refrigerado a la planta.</p>
+            <dl>
+              <dt>ID de transacción</dt><dd><code>b5a9df3a4ed053f9234bb042432646ded37f797d6e025b84c6f23613bc77a88d</code></dd>
+              <dt>Fecha del evento</dt><dd><time datetime="2026-10-12">12 de octubre de 2026</time></dd>
+              <dt>Organización</dt><dd>Productor acuícola</dd>
+            </dl>
+          </details>
+        </li>
+        <li>
+          <details class="fabric-event">
+            <summary>13 de octubre · Recepción, congelación y registro del certificado</summary>
+            <p>Confirmó la recepción en Odoo, registró la congelación y vinculó el certificado de calidad.</p>
+            <dl>
+              <dt>ID de transacción</dt><dd><code>3f57b9090ede1337638d010399f377df072d15c7b48804ac5db529e964339e12</code></dd>
+              <dt>Fecha del evento</dt><dd><time datetime="2026-10-13">13 de octubre de 2026</time></dd>
+              <dt>Organización</dt><dd>Planta procesadora</dd>
+            </dl>
+          </details>
+        </li>
+        <li>
+          <details class="fabric-event">
+            <summary>15 de octubre · Despacho y registro de temperatura</summary>
+            <p>Vinculó CAM-031 con el despacho y registró una temperatura de −18 °C.</p>
+            <dl>
+              <dt>ID de transacción</dt><dd><code>c2062f2c35287addcbacd7526dd4e6d98f2521faeb7aa776c437a6bd99dda2b1</code></dd>
+              <dt>Fecha del evento</dt><dd><time datetime="2026-10-15">15 de octubre de 2026</time></dd>
+              <dt>Organización</dt><dd>Exportador de camarón</dd>
+            </dl>
+          </details>
+        </li>
       </ol>
       <p><a id="descargar-certificado" download>Descargar certificado original (PDF)</a></p>
       <form id="verificar-certificado">
