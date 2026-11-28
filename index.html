@@ -84,6 +84,9 @@ body{font-family:"Montserrat Alternates",system-ui,sans-serif;letter-spacing:.01
 .floating-playback{position:fixed;z-index:10;right:max(.75rem,env(safe-area-inset-right));bottom:max(.75rem,env(safe-area-inset-bottom));max-width:calc(100% - 1.5rem);padding:.5rem;border:1px solid var(--line);border-radius:.8rem;background:var(--panel);color:var(--ink);box-shadow:0 3px 14px color-mix(in srgb,var(--ink) 24%,transparent)}
 .floating-toggle{display:flex;align-items:center;justify-content:space-between;gap:.65rem;width:100%;min-height:2.75rem;padding:.25rem .4rem;border:0;border-radius:.4rem;background:transparent;color:var(--ink);font:inherit;font-size:.85rem;font-weight:750;cursor:pointer}
 .floating-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.floating-toggle{touch-action:none;user-select:none;cursor:grab}
+.floating-toggle:active{cursor:grabbing}
+.floating-playback[data-positioned]{top:var(--floating-top);left:var(--floating-left);right:auto;bottom:auto}
 .floating-toggle [aria-hidden]{color:var(--accent)}
 .floating-toggle[aria-expanded="false"] [aria-hidden]{display:none}
 .floating-playback{transition:padding .22s ease,border-radius .22s ease}
@@ -531,6 +534,10 @@ const floatingPlayback = document.getElementById('floating-playback');
 const floatingStep = document.getElementById('floating-step');
 const floatingToggle = document.getElementById('floating-toggle');
 const floatingActions = document.getElementById('floating-actions');
+const floatingPositionKey = 'nexblo-floating-position';
+let floatingPosition;
+let floatingDrag;
+let suppressFloatingTap = false;
 const actorPrev = document.getElementById('actor-prev');
 const actorNext = document.getElementById('actor-next');
 let actorIndex = 0;
@@ -701,6 +708,7 @@ function updatePlaybackControls() {
   floatingPlay.title = floatingLabel;
   floatingPlay.hidden = playbackCompleted;
   floatingPlayback.hidden = !mobileJourney.matches || originalPlayVisible || !(playing || playbackPaused || playbackCompleted);
+  drawFloatingPosition();
 }
 
 function cancelStationScroll() {
@@ -749,12 +757,69 @@ function setFloatingMinimized(minimized) {
   floatingActions.setAttribute('aria-hidden', String(minimized));
   floatingActions.inert = minimized;
 }
+function floatingBounds() {
+  const rect = floatingPlayback.getBoundingClientRect();
+  const margin = 12;
+  return {
+    margin,
+    width: Math.max(0, window.innerWidth - rect.width - margin * 2),
+    height: Math.max(0, window.innerHeight - rect.height - margin * 2),
+  };
+}
+function drawFloatingPosition() {
+  if (!floatingPosition || floatingPlayback.hidden) return;
+  const {margin, width, height} = floatingBounds();
+  floatingPlayback.setAttribute('data-positioned', '');
+  floatingPlayback.style.setProperty('--floating-left', margin + floatingPosition.x * width + 'px');
+  floatingPlayback.style.setProperty('--floating-top', margin + floatingPosition.y * height + 'px');
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(floatingPositionKey));
+  if (saved && [saved.x, saved.y].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) {
+    floatingPosition = saved;
+  }
+} catch {}
+floatingToggle.addEventListener('pointerdown', event => {
+  if (!mobileJourney.matches || !event.isPrimary || event.button !== 0) return;
+  suppressFloatingTap = false;
+  const {left, top} = floatingPlayback.getBoundingClientRect();
+  floatingDrag = {id: event.pointerId, x: event.clientX, y: event.clientY, left, top, moved: false};
+  floatingToggle.setPointerCapture(event.pointerId);
+});
+floatingToggle.addEventListener('pointermove', event => {
+  if (floatingDrag?.id !== event.pointerId) return;
+  const dx = event.clientX - floatingDrag.x;
+  const dy = event.clientY - floatingDrag.y;
+  if (!floatingDrag.moved && Math.hypot(dx, dy) < 7) return;
+  floatingDrag.moved = true;
+  const {margin, width, height} = floatingBounds();
+  const fraction = (position, range) => range ? Math.max(0, Math.min(1, (position - margin) / range)) : 0;
+  floatingPosition = {x: fraction(floatingDrag.left + dx, width), y: fraction(floatingDrag.top + dy, height)};
+  drawFloatingPosition();
+});
+function finishFloatingDrag(event) {
+  if (floatingDrag?.id !== event.pointerId) return;
+  suppressFloatingTap = floatingDrag.moved;
+  floatingDrag = undefined;
+  if (suppressFloatingTap) {
+    try { localStorage.setItem(floatingPositionKey, JSON.stringify(floatingPosition)); } catch {}
+  }
+}
+floatingToggle.addEventListener('pointerup', finishFloatingDrag);
+floatingToggle.addEventListener('pointercancel', finishFloatingDrag);
+floatingToggle.addEventListener('lostpointercapture', finishFloatingDrag);
+new ResizeObserver(drawFloatingPosition).observe(floatingPlayback);
+window.addEventListener('resize', drawFloatingPosition);
 try {
   setFloatingMinimized(localStorage.getItem('nexblo-floating-minimized') === 'true');
 } catch {
   setFloatingMinimized(false);
 }
-floatingToggle.addEventListener('click', () => {
+floatingToggle.addEventListener('click', event => {
+  if (suppressFloatingTap && event.detail !== 0) {
+    suppressFloatingTap = false;
+    return;
+  }
   const minimized = floatingToggle.getAttribute('aria-expanded') === 'true';
   setFloatingMinimized(minimized);
   try { localStorage.setItem('nexblo-floating-minimized', String(minimized)); } catch {}
