@@ -86,14 +86,21 @@ body{font-family:"Montserrat Alternates",system-ui,sans-serif;letter-spacing:.01
 .floating-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .floating-toggle [aria-hidden]{color:var(--accent)}
 .floating-toggle[aria-expanded="false"] [aria-hidden]{display:none}
+.floating-playback{transition:padding .22s ease,border-radius .22s ease}
 .floating-playback:has(.floating-toggle[aria-expanded="false"]){padding:.1rem .45rem;border-radius:2rem}
+.floating-tray{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .22s ease,opacity .16s ease}
+.floating-tray[aria-hidden="true"]{grid-template-rows:0fr;opacity:0}
 .floating-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
-.floating-actions[hidden]{display:none}
+.floating-actions{min-height:0;overflow:hidden}
 .floating-actions button{min-height:2.75rem;padding:.4rem .65rem;border:1px solid var(--accent);border-radius:.5rem;font:inherit;font-size:.875rem;font-weight:750;cursor:pointer}
+.floating-playback svg{display:block;width:1.2rem;height:1.2rem}
+.floating-actions button svg{margin:auto}
+#actor-play-floating[data-playing="true"] .icon-play,#actor-play-floating:not([data-playing="true"]) .icon-pause{display:none}
 #actor-play-floating{background:var(--accent);color:var(--bg)}
 #actor-restart-floating,#actor-prev-floating,#actor-next-floating{background:var(--bg);color:var(--accent)}
 .floating-actions button:disabled{opacity:.45;cursor:default}
-.floating-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.floating-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
+@media(prefers-reduced-motion:reduce){.floating-playback,.floating-tray{transition:none}}
 @media(min-width:42.001rem){.floating-playback{display:none}}
 </style>
 <script>
@@ -138,13 +145,15 @@ try {
     <p class="actor-status" id="actor-status" role="status" hidden></p>
     <div class="floating-playback" id="floating-playback" role="group" aria-label="Controles del recorrido" hidden>
       <button class="floating-toggle" id="floating-toggle" type="button" aria-controls="floating-actions" aria-expanded="true">
-        <span id="floating-step">Paso 1 de 6</span><span aria-hidden="true">−</span>
+        <span id="floating-step">Paso 1 de 6</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 15 6-6 6 6"/></svg>
       </button>
-      <div class="floating-actions" id="floating-actions">
-        <button id="actor-play-floating" type="button" aria-controls="journey">Pausar</button>
-        <button id="actor-restart-floating" type="button" aria-controls="journey">Reiniciar</button>
-        <button id="actor-prev-floating" type="button" aria-controls="journey" disabled>Anterior</button>
-        <button id="actor-next-floating" type="button" aria-controls="journey">Siguiente</button>
+      <div class="floating-tray" id="floating-actions" aria-hidden="false">
+        <div class="floating-actions">
+          <button id="actor-play-floating" type="button" aria-controls="journey" aria-label="Pausar" title="Pausar"><svg class="icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5v14m6-14v14"/></svg><svg class="icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 5 12 7-12 7z"/></svg></button>
+          <button id="actor-restart-floating" type="button" aria-controls="journey" aria-label="Reiniciar" title="Reiniciar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6"/></svg></button>
+          <button id="actor-prev-floating" type="button" aria-controls="journey" aria-label="Anterior" title="Anterior" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button id="actor-next-floating" type="button" aria-controls="journey" aria-label="Siguiente" title="Siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
       </div>
     </div>
     <div class="station-inspector" id="station-inspector" hidden>
@@ -686,7 +695,10 @@ function updatePlaybackControls() {
   const label = playing ? 'Pausar recorrido' : playbackPaused ? 'Reanudar recorrido'
     : actorIndex === actorSteps.length - 1 ? 'Repetir recorrido' : 'Reproducir recorrido';
   actorPlay.textContent = label;
-  floatingPlay.textContent = playing ? 'Pausar' : 'Reanudar';
+  const floatingLabel = playing ? 'Pausar' : 'Reanudar';
+  floatingPlay.setAttribute('data-playing', String(playing));
+  floatingPlay.setAttribute('aria-label', floatingLabel);
+  floatingPlay.title = floatingLabel;
   floatingPlay.hidden = playbackCompleted;
   floatingPlayback.hidden = !mobileJourney.matches || originalPlayVisible || !(playing || playbackPaused || playbackCompleted);
 }
@@ -732,9 +744,20 @@ actorPlay.addEventListener('click', () => {
   if (mobileJourney.matches) followFrame = requestAnimationFrame(followTransactionDot);
 });
 floatingPlay.addEventListener('click', () => actorPlay.click());
+function setFloatingMinimized(minimized) {
+  floatingToggle.setAttribute('aria-expanded', String(!minimized));
+  floatingActions.setAttribute('aria-hidden', String(minimized));
+  floatingActions.inert = minimized;
+}
+try {
+  setFloatingMinimized(localStorage.getItem('nexblo-floating-minimized') === 'true');
+} catch {
+  setFloatingMinimized(false);
+}
 floatingToggle.addEventListener('click', () => {
-  floatingActions.hidden = !floatingActions.hidden;
-  floatingToggle.setAttribute('aria-expanded', String(!floatingActions.hidden));
+  const minimized = floatingToggle.getAttribute('aria-expanded') === 'true';
+  setFloatingMinimized(minimized);
+  try { localStorage.setItem('nexblo-floating-minimized', String(minimized)); } catch {}
 });
 function moveFromFloatingControl(direction) {
   const next = actorIndex + direction;
