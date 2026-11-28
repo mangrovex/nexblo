@@ -33,6 +33,7 @@
 .topology-wire{border-color:var(--line)}.topology-wire.is-active{border-color:var(--accent)}
 .actor-controls #actor-play{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:750}
 @media(max-width:30rem){.topology-frame .fabric-topology{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,auto)}.topology-producer,.topology-exporter,.topology-channel,.topology-orderer{grid-area:auto;justify-self:stretch}}
+.fabric-topology::before{content:none}.topology-links{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}.topology-links polyline{fill:none;stroke:var(--line);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.topology-links .current-route{stroke:var(--accent);stroke-width:3}.topology-icon{display:inline-block;color:var(--accent);margin-inline-end:.35em;font-weight:800}.topology-parts .topology-icon{padding:0;border:0;background:none}
 </style>
 <script>
 try {
@@ -67,24 +68,25 @@ try {
     <div class="topology-frame">
     <h4>Topología de la red de ejemplo</h4>
     <div class="fabric-topology" id="fabric-topology">
-      <span class="topology-wire wire-top" data-stage="2 4" aria-hidden="true"></span>
-      <span class="topology-wire wire-bottom" data-stage="1 2 4" aria-hidden="true"></span>
-      <span class="topology-wire wire-right" data-stage="3 4" aria-hidden="true"></span>
+      <svg class="topology-links" id="topology-links" aria-hidden="true" focusable="false">
+        <g id="topology-connections"></g>
+        <polyline class="current-route" id="topology-current"></polyline>
+      </svg>
       <div class="topology-node topology-producer" data-stage="2 4">
-        <h4>Organización productora</h4>
-        <div class="topology-parts"><span class="topology-component">Peer</span><span>Ledger del canal</span><span>MSP</span></div>
+        <h4><span class="topology-icon" aria-hidden="true">▦</span>Organización productora</h4>
+        <div class="topology-parts"><span class="topology-component" id="route-peer-productor"><span class="topology-icon" aria-hidden="true">▤</span>Peer</span><span>Ledger del canal</span><span>MSP</span></div>
       </div>
       <div class="topology-node topology-exporter" data-stage="0 1 2 4">
-        <h4>Organización exportadora</h4>
-        <div class="topology-parts"><span class="topology-component" id="route-odoo">Odoo</span><span class="topology-component" id="route-gateway">Gateway</span></div>
-        <div class="topology-parts"><span class="topology-component">Peer</span><span>Ledger del canal</span><span>MSP</span></div>
+        <h4><span class="topology-icon" aria-hidden="true">▦</span>Organización exportadora</h4>
+        <div class="topology-parts"><span class="topology-component" id="route-odoo"><span class="topology-icon" aria-hidden="true">▣</span>Odoo</span><span class="topology-component" id="route-gateway"><span class="topology-icon" aria-hidden="true">⇄</span>Gateway</span></div>
+        <div class="topology-parts"><span class="topology-component" id="route-peer-exportador"><span class="topology-icon" aria-hidden="true">▤</span>Peer</span><span>Ledger del canal</span><span>MSP</span></div>
       </div>
       <div class="topology-node topology-channel" data-stage="1 2 3 4 5">
-        <h4>Canal de trazabilidad</h4>
+        <h4><span class="topology-icon" aria-hidden="true">◇</span>Canal de trazabilidad</h4>
       </div>
       <div class="topology-node topology-orderer" data-stage="3">
         <h4>Organización de ordenamiento</h4>
-        <div class="topology-parts"><span class="topology-component">Orderer</span><span>MSP</span></div>
+        <div class="topology-parts"><span class="topology-component" id="route-orderer"><span class="topology-icon" aria-hidden="true">☷</span>Orderer</span><span>MSP</span></div>
       </div>
       <span class="transaction-dot" id="transaction-dot" aria-hidden="true" hidden></span>
     </div>
@@ -234,7 +236,7 @@ try {
     </div>
   </div>
 </section>
-<section id="iniciativa"><h2>Por qué nace Nexblo</h2><p>La creación de la Cámara Ecuatoriana de Blockchain y Web3 abre un espacio para conversar sobre aplicaciones concretas de esta tecnología. En las empresas hay una necesidad práctica detrás de esa conversación. Incluso con sus procesos bien organizados en Odoo, compartir evidencia con un cliente, proveedor o auditor todavía puede implicar reenviar archivos, confirmar versiones y conciliar registros.</p><p>Por eso MangroveX, con el apoyo y soporte de Manexware, lanza Nexblo. Odoo conserva la operación diaria y Hyperledger Fabric aporta un registro compartido para las transacciones que requieren verificación entre organizaciones. El primer caso de aplicación se enfoca en trazabilidad exportadora y verificación documental.</p></section>
+<section id="iniciativa"><h2>Por qué nace Nexblo</h2><p>La creación de la <a href="https://www.camarablockchainec.org/">Cámara Ecuatoriana de Blockchain y Web3</a> abre un espacio para conversar sobre aplicaciones concretas de esta tecnología. En las empresas hay una necesidad práctica detrás de esa conversación. Incluso con sus procesos bien organizados en Odoo, compartir evidencia con un cliente, proveedor o auditor todavía puede implicar reenviar archivos, confirmar versiones y conciliar registros.</p><p>Por eso MangroveX, con el apoyo y soporte de Manexware, lanza Nexblo. Odoo conserva la operación diaria y Hyperledger Fabric aporta un registro compartido para las transacciones que requieren verificación entre organizaciones. El primer caso de aplicación se enfoca en trazabilidad exportadora y verificación documental.</p></section>
 <section id="solicitar-demo">
   <h2>Solicita una demo de Nexblo</h2>
   <p>Cuéntanos qué proceso quieres trazar o qué documentos necesitas verificar desde Odoo. En el formulario de Manexware, indica «Demo de Nexblo» en el asunto.</p>
@@ -469,11 +471,11 @@ const actorPayloads = [
 ];
 const routes = [
   {points: ['#route-odoo', gateway], message: 'Odoo → conector Nexblo: evento de recepción de CAC-024. El conector prepara la huella SHA-256 y el PDF permanece fuera de Fabric.'},
-  {points: [gateway, channel, '.topology-exporter'], message: 'Nexblo → Gateway → peer: propuesta firmada con el lote, el tipo de evento y la huella del certificado.'},
-  {points: [gateway, channel, '.topology-producer', channel, gateway], message: 'Peers endosantes → Gateway: respuesta de la simulación, con las lecturas, escrituras propuestas y firmas de endoso.'},
-  {points: [gateway, channel, '.topology-orderer'], message: 'Gateway → orderer: transacción firmada por el cliente con los endosos requeridos.'},
-  {points: ['.topology-orderer', channel, '.topology-exporter', channel, '.topology-producer'], message: 'Orderer → peers del canal: bloque de transacciones. Los peers validan el bloque y actualizan el estado con las transacciones válidas.'},
-  {points: [gateway, channel, '.topology-exporter', channel, gateway], message: 'Consulta del comprador: se solicita el historial de CAC-024 y se devuelve la evidencia registrada, incluida su huella.'},
+  {points: [gateway, channel, '#route-peer-exportador'], message: 'Nexblo → Gateway → peer: propuesta firmada con el lote, el tipo de evento y la huella del certificado.'},
+  {points: [gateway, channel, '#route-peer-productor', channel, '#route-peer-exportador', channel, gateway], message: 'Peers endosantes → Gateway: respuesta de la simulación, con las lecturas, escrituras propuestas y firmas de endoso.'},
+  {points: [gateway, channel, '#route-orderer'], message: 'Gateway → orderer: transacción firmada por el cliente con los endosos requeridos.'},
+  {points: ['#route-orderer', channel, '#route-peer-exportador', channel, '#route-peer-productor'], message: 'Orderer → peers del canal: bloque de transacciones. Los peers validan el bloque y actualizan el estado con las transacciones válidas.'},
+  {points: [gateway, channel, '#route-peer-exportador', channel, gateway], message: 'Consulta del comprador: se solicita el historial de CAC-024 y se devuelve la evidencia registrada, incluida su huella.'},
 ];
 const actorStatus = document.getElementById('actor-status');
 const actorPlay = document.getElementById('actor-play');
@@ -482,14 +484,49 @@ const actorNext = document.getElementById('actor-next');
 let actorIndex = 0;
 let actorTimer;
 let dotAnimation;
+const connectionLayer = document.getElementById('topology-connections');
+const currentRoute = document.getElementById('topology-current');
+const connections = new Map();
+for (const {points} of routes) {
+  for (let i = 1; i < points.length; i++) {
+    const endpoints = [points[i - 1], points[i]].sort();
+    const key = endpoints.join('|');
+    if (connections.has(key)) continue;
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    connectionLayer.append(line);
+    connections.set(key, {endpoints, line});
+  }
+}
 
 function moveTransactionDot(index, animate) {
   dotAnimation?.cancel();
   const bounds = topology.getBoundingClientRect();
-  const frames = routes[index].points.map(selector => {
+  const anchors = new Map([...new Set(routes.flatMap(route => route.points))].map(selector => {
     const point = topology.querySelector(selector).getBoundingClientRect();
-    return {transform: 'translate(' + (point.left - bounds.left + point.width / 2) + 'px,' + (point.top - bounds.top + point.height / 2) + 'px)'};
-  });
+    return [selector, [point.left - bounds.left + point.width / 2, point.top - bounds.top + point.height / 2]];
+  }));
+  const stacked = matchMedia('(max-width: 42rem)').matches;
+  function segment(from, to) {
+    const [x1, y1] = anchors.get(from);
+    const [x2, y2] = anchors.get(to);
+    if (from === '#route-odoo' || to === '#route-odoo') return [[x1, y1], [x2, y2]];
+    const middle = stacked ? (y1 + y2) / 2 : (x1 + x2) / 2;
+    return stacked ? [[x1, y1], [x1, middle], [x2, middle], [x2, y2]] : [[x1, y1], [middle, y1], [middle, y2], [x2, y2]];
+  }
+  const svgPoints = points => points.map(point => point.join(',')).join(' ');
+  for (const {endpoints, line} of connections.values()) {
+    line.setAttribute('points', svgPoints(segment(...endpoints)));
+  }
+  const waypoints = routes[index].points;
+  const points = [anchors.get(waypoints[0])];
+  for (let i = 1; i < waypoints.length; i++) points.push(...segment(waypoints[i - 1], waypoints[i]).slice(1));
+  currentRoute.setAttribute('points', svgPoints(points));
+  const distance = [0];
+  for (let i = 1; i < points.length; i++) {
+    distance.push(distance[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+  }
+  const total = distance.at(-1);
+  const frames = points.map(([x, y], i) => ({transform: 'translate(' + x + 'px,' + y + 'px)', offset: total ? distance[i] / total : i / (points.length - 1)}));
   transactionDot.style.transform = frames.at(-1).transform;
   if (animate && !reducedMotion.matches) {
     dotAnimation = transactionDot.animate(frames, {duration: 2100, easing: 'linear'});
@@ -559,7 +596,7 @@ document.getElementById('actor-copy').addEventListener('click', async () => {
 });
 showActorStep(0, false);
 actorJson.hidden = false;
-window.addEventListener('resize', () => moveTransactionDot(actorIndex, false));
+new ResizeObserver(() => moveTransactionDot(actorIndex, false)).observe(topology);
 reducedMotion.addEventListener('change', () => moveTransactionDot(actorIndex, false));
 transactionDot.hidden = false;
 actorMessage.hidden = false;
