@@ -17,6 +17,7 @@
 .actor-controls{display:flex;flex-wrap:wrap;gap:.6rem;margin-block:1rem}.actor-controls button{font:inherit}.actor-controls button:disabled{opacity:.55;cursor:default}.actor-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;padding:0;list-style:none}.actor-flow [aria-current="step"]{border-color:var(--accent);box-shadow:inset .25rem 0 var(--accent);animation:actor-highlight .45s ease-out}.actor-flow .kicker{margin-top:0}.actor-flow .card{position:relative}.actor-flow .card::before{content:counter(list-item);position:absolute;inset-block-start:.6rem;inset-inline-end:.75rem;color:var(--muted);font-size:.9rem}.actor-status{min-height:1.7em}@keyframes actor-highlight{from{box-shadow:inset .65rem 0 var(--accent)}to{box-shadow:inset .25rem 0 var(--accent)}}@media(max-width:48rem){.actor-flow{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.actor-flow [aria-current="step"]{animation:none}}
 .actor-controls[hidden]{display:none}
 .fabric-topology{display:grid;grid-template-columns:minmax(0,1fr) minmax(7rem,.65fr) minmax(0,1fr);grid-template-rows:1fr 1fr;gap:1rem 2rem;align-items:center;margin:1.5rem 0;position:relative}.topology-node{position:relative;z-index:1;background:var(--panel);border:1px solid var(--line);border-radius:.6rem;padding:1rem}.topology-node h4{margin:0 0 .65rem;color:var(--ink);line-height:1.25}.topology-parts{display:flex;gap:.4rem;flex-wrap:wrap}.topology-parts span{background:var(--bg);border:1px solid var(--line);border-radius:.3rem;padding:.24rem .46rem;color:var(--ink);font-size:.9rem}.topology-producer{grid-area:1/1}.topology-exporter{grid-area:2/1}.topology-channel{grid-area:1/2/3/3;text-align:center;border-radius:1.6rem}.topology-orderer{grid-area:1/3/3/4}.topology-wire{position:absolute;z-index:0;border-color:var(--muted);border-style:solid;border-width:0;pointer-events:none}.wire-top,.wire-bottom{left:25%;width:25%;height:25%;border-right-width:2px}.wire-top{top:25%;border-top-width:2px}.wire-bottom{bottom:25%;border-bottom-width:2px}.wire-right{left:50%;width:27%;top:50%;border-top-width:2px}.topology-node.is-active{border-color:var(--accent);outline:2px solid var(--accent);animation:actor-highlight .45s ease-out}.topology-wire.is-active{border-color:var(--accent)}@media(max-width:42rem){.fabric-topology{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto;gap:1rem}.topology-producer{grid-area:1/1}.topology-exporter{grid-area:1/2}.topology-channel{grid-area:2/1/3/3;justify-self:center}.topology-orderer{grid-area:3/1/4/3;justify-self:center}.wire-top,.wire-bottom,.wire-right{display:none}.fabric-topology::before{content:'';position:absolute;inset-block:20%;left:50%;border-left:2px solid var(--muted)}}@media(prefers-reduced-motion:reduce){.topology-node.is-active{animation:none}}
+.transaction-dot{position:absolute;top:0;left:0;z-index:3;width:.9rem;height:.9rem;margin:-.45rem;pointer-events:none;border-radius:50%;background:var(--accent);border:2px solid var(--bg);box-shadow:0 0 0 2px var(--accent)}.actor-message{padding:.65rem .85rem;border-inline-start:.25rem solid var(--accent);background:var(--panel);color:var(--ink)}
 </style>
 <script>
 try {
@@ -59,6 +60,7 @@ try {
       </div>
       <div class="topology-node topology-exporter" data-stage="0 1 2 4">
         <h4>Organización exportadora</h4>
+        <div class="topology-parts"><span id="route-odoo">Odoo</span><span id="route-gateway">Gateway</span></div>
         <div class="topology-parts"><span>Peer</span><span>Ledger del canal</span><span>MSP</span></div>
       </div>
       <div class="topology-node topology-channel" data-stage="1 2 3 4 5">
@@ -68,6 +70,7 @@ try {
         <h4>Organización de ordenamiento</h4>
         <div class="topology-parts"><span>Orderer</span><span>MSP</span></div>
       </div>
+      <span class="transaction-dot" id="transaction-dot" aria-hidden="true" hidden></span>
     </div>
     <p>Los peers conservan una copia del registro del canal. El MSP define qué identidades reconoce cada organización.</p>
     <div class="actor-controls" id="actor-controls" hidden>
@@ -76,6 +79,7 @@ try {
       <button class="theme" type="button" id="actor-next">Siguiente</button>
     </div>
     <p class="actor-status" id="actor-status" role="status" hidden></p>
+    <p class="actor-message" id="actor-message" hidden></p>
     <ol class="actor-flow" id="actor-flow">
       <li class="card"><p class="kicker">Exportador · Odoo</p><h3>Confirma la recepción</h3><p>El exportador recibe el lote del productor, registra la recepción y conserva el certificado en Odoo.</p></li>
       <li class="card"><p class="kicker">Conector Nexblo · Gateway</p><h3>Envía la propuesta</h3><p>El conector firma una propuesta con la identidad del exportador. Incluye el lote, el tipo de evento y la huella del certificado.</p></li>
@@ -413,14 +417,42 @@ if (requestedLot) {
 <script>
 const actorSteps = [...document.querySelectorAll('#actor-flow li')];
 const topologyParts = document.querySelectorAll('#fabric-topology [data-stage]');
+const topology = document.getElementById('fabric-topology');
+const transactionDot = document.getElementById('transaction-dot');
+const actorMessage = document.getElementById('actor-message');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const channel = '.topology-channel';
+const gateway = '#route-gateway';
+const routes = [
+  {points: ['#route-odoo', gateway], message: 'Odoo → conector Nexblo: evento de recepción de CAC-024. El conector prepara la huella SHA-256 y el PDF permanece fuera de Fabric.'},
+  {points: [gateway, channel, '.topology-exporter'], message: 'Nexblo → Gateway → peer: propuesta firmada con el lote, el tipo de evento y la huella del certificado.'},
+  {points: [gateway, channel, '.topology-producer', channel, gateway], message: 'Peers endosantes → Gateway: respuesta de la simulación, con las lecturas, escrituras propuestas y firmas de endoso.'},
+  {points: [gateway, channel, '.topology-orderer'], message: 'Gateway → orderer: transacción firmada por el cliente con los endosos requeridos.'},
+  {points: ['.topology-orderer', channel, '.topology-exporter', channel, '.topology-producer'], message: 'Orderer → peers del canal: bloque de transacciones. Los peers validan el bloque y actualizan el estado con las transacciones válidas.'},
+  {points: [gateway, channel, '.topology-exporter', channel, gateway], message: 'Consulta del comprador: se solicita el historial de CAC-024 y se devuelve la evidencia registrada, incluida su huella.'},
+];
 const actorStatus = document.getElementById('actor-status');
 const actorPlay = document.getElementById('actor-play');
 const actorPrev = document.getElementById('actor-prev');
 const actorNext = document.getElementById('actor-next');
 let actorIndex = 0;
 let actorTimer;
+let dotAnimation;
 
-function showActorStep(index) {
+function moveTransactionDot(index, animate) {
+  dotAnimation?.cancel();
+  const bounds = topology.getBoundingClientRect();
+  const frames = routes[index].points.map(selector => {
+    const point = topology.querySelector(selector).getBoundingClientRect();
+    return {transform: 'translate(' + (point.left - bounds.left + point.width / 2) + 'px,' + (point.top - bounds.top + point.height / 2) + 'px)'};
+  });
+  transactionDot.style.transform = frames.at(-1).transform;
+  if (animate && !reducedMotion.matches) {
+    dotAnimation = transactionDot.animate(frames, {duration: 2100, easing: 'linear'});
+  }
+}
+
+function showActorStep(index, animate = true) {
   actorIndex = index;
   for (const part of topologyParts) {
     part.classList.toggle('is-active', part.dataset.stage.split(' ').includes(String(index)));
@@ -430,6 +462,8 @@ function showActorStep(index) {
     else step.removeAttribute('aria-current');
   });
   actorStatus.textContent = 'Paso ' + (index + 1) + ' de ' + actorSteps.length + ' · ' + actorSteps[index].querySelector('h3').textContent;
+  actorMessage.textContent = routes[index].message;
+  moveTransactionDot(index, animate);
   actorPrev.disabled = index === 0;
   actorNext.disabled = index === actorSteps.length - 1;
 }
@@ -442,10 +476,11 @@ function stopActorPlayback() {
 
 actorPlay.addEventListener('click', () => {
   if (actorTimer !== undefined) {
+    dotAnimation?.pause();
     stopActorPlayback();
     return;
   }
-  if (actorIndex === actorSteps.length - 1) showActorStep(0);
+  showActorStep(actorIndex === actorSteps.length - 1 ? 0 : actorIndex);
   actorPlay.textContent = 'Pausar recorrido';
   actorTimer = setInterval(() => {
     showActorStep(actorIndex + 1);
@@ -461,7 +496,11 @@ actorNext.addEventListener('click', () => {
   showActorStep(Math.min(actorSteps.length - 1, actorIndex + 1));
   stopActorPlayback();
 });
-showActorStep(0);
+showActorStep(0, false);
+window.addEventListener('resize', () => moveTransactionDot(actorIndex, false));
+reducedMotion.addEventListener('change', () => moveTransactionDot(actorIndex, false));
+transactionDot.hidden = false;
+actorMessage.hidden = false;
 document.getElementById('actor-controls').hidden = false;
 actorStatus.hidden = false;
 </script>
