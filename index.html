@@ -463,7 +463,6 @@ const actorJson = document.getElementById('actor-json');
 const actorJsonCode = document.getElementById('actor-json-code');
 const actorCopyStatus = document.getElementById('actor-copy-status');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-function gatewaySelector() { return '#route-gateway'; }
 const demoLot = 'CAM-031';
 const demoReception = lotEvents.get(demoLot).find(event => event.tipoEvento === 'recepcion_y_congelacion');
 const receptionData = {tipoEvento: demoReception.tipoEvento, fecha: demoReception.fecha, organizacion: demoReception.organizacion};
@@ -471,7 +470,7 @@ const certificateHash = lots.get(demoLot).hash;
 const txId = demoReception.idTransaccion;
 const endorsements = [
   {organizacion: 'Planta procesadora', firma: 'firma-simulada-planta'},
-  {organizacion: 'Productor acuícola', firma: 'firma-simulada-productor',
+  {organizacion: 'Productor acuícola', firma: 'firma-simulada-productor'},
 ];
 const actorPayloads = [
   {tipoMensaje: 'evento_odoo', desde: 'Odoo', hacia: 'Conector Nexblo', evento: receptionData},
