@@ -53,9 +53,9 @@ try {
   </ol>
   <p class="outcome">El registro permite comprobar qué organización declaró cada movimiento y si el PDF coincide con el registrado. La inspección del producto sigue siendo necesaria para verificar su calidad física.</p>
   <div class="demo card" id="demo-lote" hidden>
-    <h3>Prueba la verificación</h3>
+    <h3>Consulta un lote de cacao o camarón</h3>
     <p>Simulación con datos ficticios. Descarga el certificado original y comprueba su huella SHA-256 con una copia de ejemplo o con un PDF de tu equipo.</p>
-    <p><a href="./certificado-CAC-024.pdf" download>Descargar el certificado original de CAC-024 (PDF)</a></p>
+    <p><a href="?lote=CAC-024#demo-lote">CAC-024 · Cacao</a> · <a href="?lote=CAM-031#demo-lote">CAM-031 · Camarón</a></p>
     <form id="consulta-lote">
       <label for="codigo-lote">Código del lote</label>
       <input id="codigo-lote" value="CAC-024" required autocomplete="off" spellcheck="false">
@@ -63,17 +63,23 @@ try {
     </form>
     <p id="estado-lote" role="status"></p>
     <div id="historial-lote" hidden>
-      <h3>Historial de CAC-024</h3>
-      <ol class="trace">
+      <h3 id="titulo-historial"></h3>
+      <ol class="trace" id="historial-cacao" hidden>
         <li><strong>5 de octubre de 2026 · Productor.</strong> Entregó el lote al exportador.</li>
         <li><strong>6 de octubre de 2026 · Exportador.</strong> Confirmó la recepción en Odoo y registró el certificado de calidad.</li>
         <li><strong>8 de octubre de 2026 · Exportador.</strong> Vinculó el lote con el despacho al comprador.</li>
       </ol>
+      <ol class="trace" id="historial-camaron" hidden>
+        <li><strong>12 de octubre de 2026 · Productor acuícola.</strong> Registró la cosecha del lote CAM-031 y su traslado refrigerado a la planta.</li>
+        <li><strong>13 de octubre de 2026 · Planta procesadora.</strong> Confirmó la recepción en Odoo, registró la congelación y vinculó el certificado de calidad.</li>
+        <li><strong>15 de octubre de 2026 · Exportador.</strong> Vinculó CAM-031 con el despacho y registró una temperatura de −18 °C.</li>
+      </ol>
+      <p><a id="descargar-certificado" download>Descargar certificado original (PDF)</a></p>
       <form id="verificar-certificado">
         <label for="version-certificado">Certificado recibido</label>
         <select id="version-certificado">
-          <option value="original">Copia íntegra · humedad 7 %</option>
-          <option value="modificada">Copia modificada · humedad 9 %</option>
+          <option value="original">Copia íntegra</option>
+          <option value="modificada">Copia modificada</option>
           <option value="archivo">Elegir un PDF de mi equipo</option>
         </select>
         <div id="seleccion-pdf" hidden>
@@ -122,10 +128,14 @@ const lotStatus = document.getElementById('estado-lote');
 const certificateStatus = document.getElementById('estado-certificado');
 const certificateVersion = document.getElementById('version-certificado');
 const hashes = document.getElementById('huellas-certificado');
-const registeredHash = 'ccbb55388c652da68e3f50e826f90cfcd02fce53010eb9a91f0c4b67fa1e08e3';
+const lots = new Map([
+  ['CAC-024', {product: 'Cacao', history: 'historial-cacao', hash: 'ccbb55388c652da68e3f50e826f90cfcd02fce53010eb9a91f0c4b67fa1e08e3'}],
+  ['CAM-031', {product: 'Camarón', history: 'historial-camaron', hash: 'c68afddec48ad9afd2ae34321f3d03d50dc014ce74d338b67bb4837f2161e477'}],
+]);
 const pdfPicker = document.getElementById('seleccion-pdf');
 const pdfInput = document.getElementById('archivo-certificado');
 let verificationAttempt = 0;
+let activeCode;
 
 function clearVerification() {
   verificationAttempt++;
@@ -141,9 +151,18 @@ async function fingerprint(bytes) {
 
 function showLotHistory() {
   clearVerification();
-  const found = lotCode.value.trim().toUpperCase() === 'CAC-024';
-  historyPanel.hidden = !found;
-  lotStatus.textContent = found ? 'CAC-024 encontrado. Hay tres eventos en su historial.' : 'Lote no encontrado. Prueba con CAC-024.';
+  activeCode = lotCode.value.trim().toUpperCase();
+  const lot = lots.get(activeCode);
+  historyPanel.hidden = !lot;
+  if (!lot) {
+    activeCode = undefined;
+    lotStatus.textContent = 'Lote no encontrado. Prueba con CAC-024 o CAM-031.';
+    return;
+  }
+  lotStatus.textContent = activeCode + ' encontrado.';
+  document.getElementById('titulo-historial').textContent = 'Historial de ' + activeCode + ' · ' + lot.product;
+  for (const entry of lots.values()) document.getElementById(entry.history).hidden = entry !== lot;
+  document.getElementById('descargar-certificado').href = './certificado-' + activeCode + '.pdf';
 }
 lookup.addEventListener('submit', event => {
   event.preventDefault();
@@ -151,6 +170,7 @@ lookup.addEventListener('submit', event => {
 });
 lotCode.addEventListener('input', () => {
   clearVerification();
+  activeCode = undefined;
   historyPanel.hidden = true;
   lotStatus.textContent = '';
 });
@@ -164,6 +184,10 @@ certificateVersion.addEventListener('change', () => {
 pdfInput.addEventListener('change', clearVerification);
 verification.addEventListener('submit', async event => {
   event.preventDefault();
+  const code = activeCode;
+  const lot = lots.get(code);
+  if (!lot) return;
+  const registeredHash = lot.hash;
   clearVerification();
   const attempt = verificationAttempt;
   try {
@@ -177,7 +201,8 @@ verification.addEventListener('submit', async event => {
       }
       bytes = await file.arrayBuffer();
     } else {
-      const filename = selection === 'modificada' ? 'certificado-CAC-024-modificado.pdf' : 'certificado-CAC-024.pdf';
+      const suffix = selection === 'modificada' ? '-modificado' : '';
+      const filename = 'certificado-' + code + suffix + '.pdf';
       const response = await fetch('./' + filename);
       if (!response.ok) throw new Error('PDF de ejemplo no disponible');
       bytes = await response.arrayBuffer();
