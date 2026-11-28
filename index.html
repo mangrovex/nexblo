@@ -66,6 +66,7 @@ try {
     <p id="estado-lote" role="status"></p>
     <div id="historial-lote" hidden>
       <h3 id="titulo-historial"></h3>
+      <button class="button" id="descargar-historial" type="button">Descargar historial (JSON)</button>
       <p>Abre un evento para ver su registro simulado en Hyperledger Fabric. Las organizaciones y los IDs son ficticios.</p>
       <ol class="trace" id="historial-cacao" hidden>
         <li>
@@ -199,6 +200,7 @@ const pdfPicker = document.getElementById('seleccion-pdf');
 const pdfInput = document.getElementById('archivo-certificado');
 let verificationAttempt = 0;
 let activeCode;
+const lotEvents = new Map();
 
 function clearVerification() {
   verificationAttempt++;
@@ -283,6 +285,8 @@ verification.addEventListener('submit', async event => {
   }
 });
 for (const [code, lot] of lots) {
+  const events = [];
+  lotEvents.set(code, events);
   for (const eventPanel of document.getElementById(lot.history).querySelectorAll('.fabric-event')) {
     const payload = {
       lote: code,
@@ -291,6 +295,7 @@ for (const [code, lot] of lots) {
       organizacion: eventPanel.querySelector('dd:last-child').textContent.trim(),
       idTransaccion: eventPanel.querySelector('code').textContent.trim(),
     };
+    events.push({descripcion: eventPanel.querySelector('p').textContent.trim(), ...payload});
     const json = JSON.stringify(payload, null, 2);
     const details = document.createElement('details');
     details.className = 'event-json';
@@ -324,6 +329,26 @@ for (const [code, lot] of lots) {
     eventPanel.append(details);
   }
 }
+document.getElementById('descargar-historial').addEventListener('click', () => {
+  const lot = lots.get(activeCode);
+  if (!lot) return;
+  const history = {
+    lote: activeCode,
+    producto: lot.product,
+    origen: 'Hyperledger Fabric',
+    simulado: true,
+    eventos: lotEvents.get(activeCode),
+  };
+  const file = new Blob([JSON.stringify(history, null, 2) + '\n'], {type: 'application/json'});
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'historial-' + activeCode + '.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 demo.hidden = false;
 const requestedLot = new URLSearchParams(window.location.search).get('lote');
 if (requestedLot) {
