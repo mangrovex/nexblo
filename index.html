@@ -90,6 +90,7 @@ body{font-family:"Montserrat Alternates",system-ui,sans-serif;letter-spacing:.01
 .floating-toggle [aria-hidden]{color:var(--accent)}
 .floating-toggle[aria-expanded="false"] [aria-hidden]{display:none}
 .floating-playback{transition:padding .22s ease,border-radius .22s ease}
+.floating-playback[data-snapping]{transition:top .25s ease-out,left .25s ease-out,padding .22s ease,border-radius .22s ease}
 .floating-playback:has(.floating-toggle[aria-expanded="false"]){padding:.1rem .45rem;border-radius:2rem}
 .floating-tray{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .22s ease,opacity .16s ease}
 .floating-tray[aria-hidden="true"]{grid-template-rows:0fr;opacity:0}
@@ -103,7 +104,7 @@ body{font-family:"Montserrat Alternates",system-ui,sans-serif;letter-spacing:.01
 #actor-restart-floating,#actor-prev-floating,#actor-next-floating{background:var(--bg);color:var(--accent)}
 .floating-actions button:disabled{opacity:.45;cursor:default}
 .floating-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
-@media(prefers-reduced-motion:reduce){.floating-playback,.floating-tray{transition:none}}
+@media(prefers-reduced-motion:reduce){.floating-playback,.floating-playback[data-snapping],.floating-tray{transition:none}}
 @media(min-width:42.001rem){.floating-playback{display:none}}
 </style>
 <script>
@@ -791,6 +792,7 @@ floatingToggle.addEventListener('pointermove', event => {
   const dx = event.clientX - floatingDrag.x;
   const dy = event.clientY - floatingDrag.y;
   if (!floatingDrag.moved && Math.hypot(dx, dy) < 7) return;
+  floatingPlayback.removeAttribute('data-snapping');
   floatingDrag.moved = true;
   const {margin, width, height} = floatingBounds();
   const fraction = (position, range) => range ? Math.max(0, Math.min(1, (position - margin) / range)) : 0;
@@ -802,9 +804,31 @@ function finishFloatingDrag(event) {
   suppressFloatingTap = floatingDrag.moved;
   floatingDrag = undefined;
   if (suppressFloatingTap) {
+    const {width, height} = floatingBounds();
+    const {x, y} = floatingPosition;
+    const edges = [];
+    if (width) edges.push(
+      {distance: x * width, position: {x: 0, y}},
+      {distance: (1 - x) * width, position: {x: 1, y}},
+    );
+    if (height) edges.push(
+      {distance: y * height, position: {x, y: 0}},
+      {distance: (1 - y) * height, position: {x, y: 1}},
+    );
+    if (edges.length) {
+      const closest = edges.reduce((best, edge) => edge.distance < best.distance ? edge : best);
+      floatingPosition = closest.position;
+      floatingPlayback.setAttribute('data-snapping', '');
+      drawFloatingPosition();
+    }
     try { localStorage.setItem(floatingPositionKey, JSON.stringify(floatingPosition)); } catch {}
   }
 }
+floatingPlayback.addEventListener('transitionend', event => {
+  if (event.target === floatingPlayback && (event.propertyName === 'top' || event.propertyName === 'left')) {
+    floatingPlayback.removeAttribute('data-snapping');
+  }
+});
 floatingToggle.addEventListener('pointerup', finishFloatingDrag);
 floatingToggle.addEventListener('pointercancel', finishFloatingDrag);
 floatingToggle.addEventListener('lostpointercapture', finishFloatingDrag);
