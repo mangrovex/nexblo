@@ -11,6 +11,7 @@
 @media(prefers-color-scheme:light){:root:not([data-theme]){color-scheme:light;--bg:#f4faf7;--panel:#e4f2eb;--ink:#122922;--muted:#39564b;--accent:#176344;--line:#b1c9be}}
 .theme{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:.35rem;padding:.25rem .65rem;cursor:pointer}.theme:focus-visible{outline:2px solid var(--accent);outline-offset:4px}nav{align-items:center}
 .integration{margin:1.5rem 0}.integration figcaption{margin-bottom:.75rem;font-weight:700}.pipeline{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.5rem}.pipeline li{position:relative}.pipeline li+li::before{content:'→';position:absolute;left:-1.25rem;top:1.2rem;color:var(--accent)}.pipeline p{margin-bottom:0}.trace{padding-left:1.4rem}.trace li+li{margin-top:.7rem}.outcome{border-inline-start:.3rem solid var(--accent);padding-inline-start:1rem}@media(max-width:48rem){.pipeline{grid-template-columns:1fr}.pipeline li+li::before{content:'↓';left:1.3rem;top:-1.55rem}}
+.demo{margin-top:1.5rem}.demo input,.demo select{display:block;max-width:100%;margin:.35rem 0 .8rem;padding:.5rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:.35rem;font:inherit}.demo button{font:inherit;font-weight:750;border:0;cursor:pointer}.demo :focus-visible{outline:2px solid var(--accent);outline-offset:4px}.demo code{overflow-wrap:anywhere}
 </style>
 <script>
 try {
@@ -51,6 +52,38 @@ try {
     <li><strong>Comprobación.</strong> El sistema calcula la huella del PDF que recibió el comprador y la compara con la registrada. Si coincide y el recorrido está completo, el comprador puede cerrar la revisión documental. Si falta un evento o la huella difiere, solicita una aclaración al exportador.</li>
   </ol>
   <p class="outcome">El registro permite comprobar qué organización declaró cada movimiento y si el PDF coincide con el registrado. La inspección del producto sigue siendo necesaria para verificar su calidad física.</p>
+  <div class="demo card" id="demo-lote" hidden>
+    <h3>Prueba la verificación</h3>
+    <p>Simulación con datos ficticios. El navegador calcula las huellas SHA-256 de dos versiones de un certificado de ejemplo.</p>
+    <form id="consulta-lote">
+      <label for="codigo-lote">Código del lote</label>
+      <input id="codigo-lote" value="CAC-024" required autocomplete="off" spellcheck="false">
+      <button class="button" type="submit">Consultar lote</button>
+    </form>
+    <p id="estado-lote" role="status"></p>
+    <div id="historial-lote" hidden>
+      <h3>Historial de CAC-024</h3>
+      <ol class="trace">
+        <li><strong>5 de octubre de 2026 · Productor.</strong> Entregó el lote al exportador.</li>
+        <li><strong>6 de octubre de 2026 · Exportador.</strong> Confirmó la recepción en Odoo y registró el certificado de calidad.</li>
+        <li><strong>8 de octubre de 2026 · Exportador.</strong> Vinculó el lote con el despacho al comprador.</li>
+      </ol>
+      <form id="verificar-certificado">
+        <label for="version-certificado">Certificado recibido</label>
+        <select id="version-certificado">
+          <option value="original">Copia íntegra · humedad 7 %</option>
+          <option value="modificada">Copia modificada · humedad 9 %</option>
+        </select>
+        <button class="button" type="submit">Comparar huellas</button>
+      </form>
+      <p id="estado-certificado" class="outcome" role="status"></p>
+      <details id="huellas-certificado" hidden>
+        <summary>Ver huellas SHA-256</summary>
+        <p>Registrada <code id="huella-registrada"></code></p>
+        <p>Recibida <code id="huella-recibida"></code></p>
+      </details>
+    </div>
+  </div>
 </section>
 <section id="iniciativa"><h2>Por qué nace Nexblo</h2><p>La creación de la Cámara Ecuatoriana de Blockchain y Web3 abre un espacio para conversar sobre aplicaciones concretas de esta tecnología. En las empresas hay una necesidad práctica detrás de esa conversación. Incluso con sus procesos bien organizados en Odoo, compartir evidencia con un cliente, proveedor o auditor todavía puede implicar reenviar archivos, confirmar versiones y conciliar registros.</p><p>Por eso MangroveX, con el apoyo y soporte de Manexware, lanza Nexblo. Odoo conserva la operación diaria y Hyperledger Fabric aporta un registro compartido para las transacciones que requieren verificación entre organizaciones. El primer caso de aplicación se enfoca en trazabilidad exportadora y verificación documental.</p></section>
 </main>
@@ -71,6 +104,65 @@ themeButton.addEventListener('click', () => {
 systemTheme.addEventListener('change', updateThemeButton);
 updateThemeButton();
 themeButton.hidden = false;
+</script>
+<script>
+const demo = document.getElementById('demo-lote');
+const lookup = document.getElementById('consulta-lote');
+const verification = document.getElementById('verificar-certificado');
+const lotCode = document.getElementById('codigo-lote');
+const historyPanel = document.getElementById('historial-lote');
+const lotStatus = document.getElementById('estado-lote');
+const certificateStatus = document.getElementById('estado-certificado');
+const certificateVersion = document.getElementById('version-certificado');
+const hashes = document.getElementById('huellas-certificado');
+const original = 'Certificado de calidad · CAC-024 · Humedad: 7 %';
+let verificationAttempt = 0;
+
+function clearVerification() {
+  verificationAttempt++;
+  certificateStatus.textContent = '';
+  hashes.hidden = true;
+  hashes.open = false;
+}
+
+async function fingerprint(text) {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+lookup.addEventListener('submit', event => {
+  event.preventDefault();
+  clearVerification();
+  const found = lotCode.value.trim().toUpperCase() === 'CAC-024';
+  historyPanel.hidden = !found;
+  lotStatus.textContent = found ? 'CAC-024 encontrado. Hay tres eventos en su historial.' : 'Lote no encontrado. Prueba con CAC-024.';
+});
+lotCode.addEventListener('input', () => {
+  clearVerification();
+  historyPanel.hidden = true;
+  lotStatus.textContent = '';
+});
+certificateVersion.addEventListener('change', clearVerification);
+verification.addEventListener('submit', async event => {
+  event.preventDefault();
+  clearVerification();
+  const attempt = verificationAttempt;
+  const received = certificateVersion.value === 'modificada' ? original.replace('7 %', '9 %') : original;
+  try {
+    const [registeredHash, receivedHash] = await Promise.all([fingerprint(original), fingerprint(received)]);
+    if (attempt !== verificationAttempt) return;
+    document.getElementById('huella-registrada').textContent = registeredHash;
+    document.getElementById('huella-recibida').textContent = receivedHash;
+    hashes.hidden = false;
+    certificateStatus.textContent = registeredHash === receivedHash
+      ? 'Coincide. El certificado recibido es idéntico al registrado en esta simulación.'
+      : 'No coincide. El certificado recibido difiere del registrado. Solicita una copia al exportador antes de aceptarlo.';
+  } catch {
+    if (attempt === verificationAttempt) certificateStatus.textContent = 'El navegador no pudo calcular las huellas. Vuelve a intentarlo desde la página HTTPS.';
+  }
+});
+demo.hidden = false;
 </script>
 </body>
 </html>
