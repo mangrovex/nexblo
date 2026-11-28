@@ -16,6 +16,7 @@
 .event-json{margin-top:.75rem;padding-top:.6rem;border-top:1px solid var(--line)}.event-json pre{padding:.75rem;background:var(--bg);border-radius:.35rem;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}.event-json [role="status"]{margin:.5rem 0 0}
 .actor-controls{display:flex;flex-wrap:wrap;gap:.6rem;margin-block:1rem}.actor-controls button{font:inherit}.actor-controls button:disabled{opacity:.55;cursor:default}.actor-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;padding:0;list-style:none}.actor-flow [aria-current="step"]{border-color:var(--accent);box-shadow:inset .25rem 0 var(--accent);animation:actor-highlight .45s ease-out}.actor-flow .kicker{margin-top:0}.actor-flow .card{position:relative}.actor-flow .card::before{content:counter(list-item);position:absolute;inset-block-start:.6rem;inset-inline-end:.75rem;color:var(--muted);font-size:.9rem}.actor-status{min-height:1.7em}@keyframes actor-highlight{from{box-shadow:inset .65rem 0 var(--accent)}to{box-shadow:inset .25rem 0 var(--accent)}}@media(max-width:48rem){.actor-flow{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.actor-flow [aria-current="step"]{animation:none}}
 .actor-controls[hidden]{display:none}
+.fabric-topology{display:grid;grid-template-columns:minmax(0,1fr) minmax(7rem,.65fr) minmax(0,1fr);grid-template-rows:1fr 1fr;gap:1rem 2rem;align-items:center;margin:1.5rem 0;position:relative}.topology-node{position:relative;z-index:1;background:var(--panel);border:1px solid var(--line);border-radius:.6rem;padding:1rem}.topology-node h4{margin:0 0 .65rem;color:var(--ink);line-height:1.25}.topology-parts{display:flex;gap:.4rem;flex-wrap:wrap}.topology-parts span{background:var(--bg);border:1px solid var(--line);border-radius:.3rem;padding:.24rem .46rem;color:var(--ink);font-size:.9rem}.topology-producer{grid-area:1/1}.topology-exporter{grid-area:2/1}.topology-channel{grid-area:1/2/3/3;text-align:center;border-radius:1.6rem}.topology-orderer{grid-area:1/3/3/4}.topology-wire{position:absolute;z-index:0;border-color:var(--muted);border-style:solid;border-width:0;pointer-events:none}.wire-top,.wire-bottom{left:25%;width:25%;height:25%;border-right-width:2px}.wire-top{top:25%;border-top-width:2px}.wire-bottom{bottom:25%;border-bottom-width:2px}.wire-right{left:50%;width:27%;top:50%;border-top-width:2px}.topology-node.is-active{border-color:var(--accent);outline:2px solid var(--accent);animation:actor-highlight .45s ease-out}.topology-wire.is-active{border-color:var(--accent)}@media(max-width:42rem){.fabric-topology{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto;gap:1rem}.topology-producer{grid-area:1/1}.topology-exporter{grid-area:1/2}.topology-channel{grid-area:2/1/3/3;justify-self:center}.topology-orderer{grid-area:3/1/4/3;justify-self:center}.wire-top,.wire-bottom,.wire-right{display:none}.fabric-topology::before{content:'';position:absolute;inset-block:20%;left:50%;border-left:2px solid var(--muted)}}@media(prefers-reduced-motion:reduce){.topology-node.is-active{animation:none}}
 </style>
 <script>
 try {
@@ -47,6 +48,28 @@ try {
   <div id="actores">
     <h3>Actores y recorrido de una transacción</h3>
     <p>Ejemplo ilustrativo de la recepción del lote CAC-024. El contrato inteligente (chaincode) se ejecuta en los nodos de Fabric. Lo que viaja es la propuesta y, tras recibir los endosos, la transacción firmada.</p>
+    <h4>Topología de la red de ejemplo</h4>
+    <div class="fabric-topology" id="fabric-topology">
+      <span class="topology-wire wire-top" data-stage="2 4" aria-hidden="true"></span>
+      <span class="topology-wire wire-bottom" data-stage="1 2 4" aria-hidden="true"></span>
+      <span class="topology-wire wire-right" data-stage="3 4" aria-hidden="true"></span>
+      <div class="topology-node topology-producer" data-stage="2 4">
+        <h4>Organización productora</h4>
+        <div class="topology-parts"><span>Peer</span><span>Ledger del canal</span><span>MSP</span></div>
+      </div>
+      <div class="topology-node topology-exporter" data-stage="0 1 2 4">
+        <h4>Organización exportadora</h4>
+        <div class="topology-parts"><span>Peer</span><span>Ledger del canal</span><span>MSP</span></div>
+      </div>
+      <div class="topology-node topology-channel" data-stage="1 2 3 4 5">
+        <h4>Canal de trazabilidad</h4>
+      </div>
+      <div class="topology-node topology-orderer" data-stage="3">
+        <h4>Organización de ordenamiento</h4>
+        <div class="topology-parts"><span>Orderer</span><span>MSP</span></div>
+      </div>
+    </div>
+    <p>Los peers conservan una copia del registro del canal. El MSP define qué identidades reconoce cada organización.</p>
     <div class="actor-controls" id="actor-controls" hidden>
       <button class="theme" type="button" id="actor-play">Reproducir recorrido</button>
       <button class="theme" type="button" id="actor-prev">Anterior</button>
@@ -389,6 +412,7 @@ if (requestedLot) {
 </script>
 <script>
 const actorSteps = [...document.querySelectorAll('#actor-flow li')];
+const topologyParts = document.querySelectorAll('#fabric-topology [data-stage]');
 const actorStatus = document.getElementById('actor-status');
 const actorPlay = document.getElementById('actor-play');
 const actorPrev = document.getElementById('actor-prev');
@@ -398,6 +422,9 @@ let actorTimer;
 
 function showActorStep(index) {
   actorIndex = index;
+  for (const part of topologyParts) {
+    part.classList.toggle('is-active', part.dataset.stage.split(' ').includes(String(index)));
+  }
   actorSteps.forEach((step, position) => {
     if (position === index) step.setAttribute('aria-current', 'step');
     else step.removeAttribute('aria-current');
