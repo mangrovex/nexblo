@@ -78,6 +78,8 @@ body{font-family:"Montserrat Alternates",system-ui,sans-serif;letter-spacing:.01
 .journey-lines polyline{stroke-width:3;stroke-dasharray:5 7}.journey-lines .journey-progress{stroke-width:7;stroke-dasharray:none}
 .station-inspector{transform-origin:top}
 @media(max-width:42rem){.journey-lines .journey-progress{stroke-width:6}.journey .actor-flow .card[aria-current="step"] .station-button{box-shadow:0 0 0 2px var(--accent)}}
+.journey-lines .journey-progress{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--accent) 68%,transparent))}
+.journey [aria-current="step"] .journey-stop{outline:2px solid var(--accent);outline-offset:4px}
 </style>
 <script>
 try {
@@ -491,6 +493,7 @@ const actorNext = document.getElementById('actor-next');
 let actorIndex = 0;
 let actorTimer;
 let dotAnimation;
+let progressAnimation;
 let journeySize;
 let inspectorAnimation;
 let inspectorClosing = false;
@@ -526,6 +529,7 @@ function showLedger(committed) {
 }
 function moveTransactionDot(index, animate, previous = index) {
   dotAnimation?.cancel();
+  progressAnimation?.cancel();
   const bounds = journey.getBoundingClientRect();
   journeySize = [bounds.width, bounds.height];
   const points = actorSteps.map(step => {
@@ -544,21 +548,42 @@ function moveTransactionDot(index, animate, previous = index) {
   });
   const through = count => [points[0], ...segments.slice(0, count).flatMap(segment => segment.slice(1))];
   document.getElementById('journey-track').setAttribute('points', svgPoints(through(segments.length)));
-  document.getElementById('journey-progress').setAttribute('points', svgPoints(through(index)));
+  const progress = document.getElementById('journey-progress');
+  const traveling = animate && Math.abs(previous - index) === 1 && !reducedMotion.matches;
+  const finish = () => {
+    actorSteps.forEach((step, position) => {
+      if (position === index) step.setAttribute('aria-current', 'step');
+      else step.removeAttribute('aria-current');
+    });
+    if (index === 4) showLedger(true);
+  };
+  progress.setAttribute('points', svgPoints(through(traveling ? Math.max(index, previous) : index)));
+  progress.style.strokeDasharray = '';
+  progress.style.strokeDashoffset = '';
   const position = ([x, y]) => ({transform: 'translate(' + x + 'px,' + y + 'px)'});
   transactionDot.style.transform = position(points[index]).transform;
-  if (animate && Math.abs(previous - index) === 1 && !reducedMotion.matches) {
+  if (traveling) {
     const route = segments[Math.min(previous, index)].slice();
     if (previous > index) route.reverse();
     const distances = [0];
     for (let i = 1; i < route.length; i++) {
       distances.push(distances[i - 1] + Math.hypot(route[i][0] - route[i - 1][0], route[i][1] - route[i - 1][1]));
     }
-    const frames = route.map((point, i) => ({...position(point), offset: distances[i] / distances.at(-1)}));
-    dotAnimation = transactionDot.animate(frames, {duration: 1450, easing: 'linear'});
-    if (index === 4) dotAnimation.onfinish = () => showLedger(true);
-  } else if (index === 4) {
-    showLedger(true);
+    const segmentLength = distances.at(-1);
+    const frames = route.map((point, i) => ({...position(point), offset: segmentLength ? distances[i] / segmentLength : i / (route.length - 1)}));
+    const timing = {duration: 1450, easing: 'linear'};
+    const forward = index > previous;
+    const start = forward ? segmentLength : 0;
+    const end = forward ? 0 : segmentLength;
+    progress.style.strokeDasharray = String(Math.max(1, progress.getTotalLength()));
+    progress.style.strokeDashoffset = String(end);
+    dotAnimation = transactionDot.animate(frames, timing);
+    progressAnimation = progress.animate([{strokeDashoffset: String(start)}, {strokeDashoffset: String(end)}], timing);
+    progressAnimation.startTime = dotAnimation.startTime ?? document.timeline.currentTime;
+    dotAnimation.startTime = progressAnimation.startTime;
+    dotAnimation.onfinish = finish;
+  } else {
+    finish();
   }
 }
 
@@ -571,10 +596,8 @@ function showActorStep(index, animate = true) {
   actorSteps.forEach((step, position) => {
     step.querySelector('.station-button').setAttribute('aria-expanded', String(position === index && !stationInspector.hidden));
     if (position === index) {
-      step.setAttribute('aria-current', 'step');
       step.append(stationInspector);
     }
-    else step.removeAttribute('aria-current');
   });
   actorStatus.textContent = 'Paso ' + (index + 1) + ' de ' + actorSteps.length + ' · ' + actorSteps[index].querySelector('.station-title').textContent;
   const invalid = invalidScenario();
@@ -609,11 +632,17 @@ function stopActorPlayback() {
 actorPlay.addEventListener('click', () => {
   if (actorTimer !== undefined) {
     dotAnimation?.pause();
+    progressAnimation?.pause();
     stopActorPlayback();
     return;
   }
   stationInspector.hidden = false;
-  showActorStep(actorIndex === actorSteps.length - 1 ? 0 : actorIndex);
+  if (dotAnimation?.playState === 'paused') {
+    dotAnimation.play();
+    progressAnimation.play();
+  } else {
+    showActorStep(actorIndex === actorSteps.length - 1 ? 0 : actorIndex);
+  }
   actorPlay.textContent = 'Pausar recorrido';
   actorTimer = setInterval(() => {
     showActorStep(actorIndex + 1);
