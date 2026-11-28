@@ -10,6 +10,7 @@
 :root[data-theme="light"]{color-scheme:light;--bg:#f4faf7;--panel:#e4f2eb;--ink:#122922;--muted:#39564b;--accent:#176344;--line:#b1c9be}
 @media(prefers-color-scheme:light){:root:not([data-theme]){color-scheme:light;--bg:#f4faf7;--panel:#e4f2eb;--ink:#122922;--muted:#39564b;--accent:#176344;--line:#b1c9be}}
 .theme{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:.35rem;padding:.25rem .65rem;cursor:pointer}.theme:focus-visible{outline:2px solid var(--accent);outline-offset:4px}nav{align-items:center}
+.integration{margin:1.5rem 0}.integration figcaption{margin-bottom:.75rem;font-weight:700}.pipeline{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.5rem}.pipeline li{position:relative}.pipeline li+li::before{content:'→';position:absolute;left:-1.25rem;top:1.2rem;color:var(--accent)}.pipeline p{margin-bottom:0}.trace{padding-left:1.4rem}.trace li+li{margin-top:.7rem}.outcome{border-inline-start:.3rem solid var(--accent);padding-inline-start:1rem}@media(max-width:48rem){.pipeline{grid-template-columns:1fr}.pipeline li+li::before{content:'↓';left:1.3rem;top:-1.55rem}}
 </style>
 <script>
 try {
@@ -26,7 +27,31 @@ try {
 <aside class="flow"><h3>Ejemplo de un lote de cacao</h3><ol><li>El productor registra el lote y conserva su documentación.</li><li>El exportador registra la recepción y vincula el lote con el despacho.</li><li>El auditor verifica la evidencia y comprueba su vigencia.</li></ol></aside>
 </section>
 <section id="piloto"><h2>Un proceso de exportación, de principio a fin</h2><p>Cuando la evidencia circula por correo, hojas de cálculo y sistemas separados, confirmar la última versión de un certificado o reconstruir la custodia de un lote requiere conciliaciones manuales.</p><div class="grid"><article class="card"><h3>Alcance</h3><p>Un producto, cacao o camarón, un proceso y tres tipos de evidencia. Grupo inicial de 3 a 5 organizaciones.</p></article><article class="card"><h3>Participantes</h3><p>Productor, procesador o exportador y auditor independiente. Cada organización aporta y valida los eventos que le corresponden.</p></article><article class="card"><h3>Metas propuestas</h3><p>Reducir al menos 60 % el tiempo de verificación y permitir verificar al menos 80 % de las evidencias sin intercambio manual. Las metas se compararán con la línea base.</p></article></div></section>
-<section id="arquitectura"><h2>Cómo se comparte una evidencia</h2><div class="grid"><article class="card"><h3>Odoo</h3><p>Gestiona documentos, auditorías y lotes. Los archivos originales quedan bajo el control de las organizaciones.</p></article><article class="card"><h3>Hyperledger Fabric</h3><p>La red con acceso autorizado registra huellas criptográficas, estados y eventos mínimos. Las organizaciones acuerdan quién puede registrar y respaldar cada operación.</p></article><article class="card"><h3>Verificación</h3><p>El verificador compara la huella del archivo recibido con la registrada y consulta su vigencia. Los datos personales quedan fuera del registro compartido.</p></article></div><p>Durante el descubrimiento se comparará Fabric con una API firmada y un repositorio convencional para comprobar si la gobernanza compartida justifica el costo de operar la red.</p></section>
+<section id="arquitectura">
+  <h2>Cómo se integra Odoo con Hyperledger Fabric</h2>
+  <figure class="integration">
+    <figcaption>Del movimiento de inventario a la verificación por otra empresa</figcaption>
+    <ol class="pipeline">
+      <li class="card"><h3>Odoo</h3><p>El usuario confirma un movimiento de inventario. El lote y los documentos originales se gestionan en Odoo.</p></li>
+      <li class="card"><h3>Conector Nexblo</h3><p>Prepara el evento y la huella digital del documento. Envía la transacción a través de Fabric Gateway con la identidad de la empresa.</p></li>
+      <li class="card"><h3>Hyperledger Fabric</h3><p>Aplica las reglas acordadas por las organizaciones y registra el identificador del lote, el evento y la huella. El conector confirma el registro cuando Fabric lo valida.</p></li>
+      <li class="card"><h3>Empresa verificadora</h3><p>Consulta el historial con acceso autorizado y compara la huella del documento recibido con la del registro.</p></li>
+    </ol>
+  </figure>
+  <p>Los archivos originales y los datos personales se conservan fuera del registro compartido.</p>
+</section>
+<section id="caso-cacao">
+  <p class="kicker">Ejemplo ilustrativo · Lote ficticio CAC-024</p>
+  <h2>Cómo un comprador verifica un lote de cacao</h2>
+  <p>Un comprador recibe el lote CAC-024 y su certificado de calidad. Antes de aceptarlo, quiere comprobar que el despacho corresponde al lote recibido por el exportador y que el certificado coincide con el registrado.</p>
+  <ol class="trace">
+    <li><strong>Origen.</strong> El productor registra el lote y su entrega. El identificador CAC-024 acompaña al producto.</li>
+    <li><strong>Recepción y despacho.</strong> El exportador confirma la recepción en Odoo, vincula el lote con el despacho y registra la huella digital del certificado de calidad.</li>
+    <li><strong>Consulta.</strong> El comprador autorizado busca CAC-024 y revisa la secuencia de entrega, recepción y despacho, junto con la organización que registró cada evento.</li>
+    <li><strong>Comprobación.</strong> El sistema calcula la huella del PDF que recibió el comprador y la compara con la registrada. Si coincide y el recorrido está completo, el comprador puede cerrar la revisión documental. Si falta un evento o la huella difiere, solicita una aclaración al exportador.</li>
+  </ol>
+  <p class="outcome">El registro permite comprobar qué organización declaró cada movimiento y si el PDF coincide con el registrado. La inspección del producto sigue siendo necesaria para verificar su calidad física.</p>
+</section>
 <section id="iniciativa"><h2>Por qué nace Nexblo</h2><p>La creación de la Cámara Ecuatoriana de Blockchain y Web3 abre un espacio para conversar sobre aplicaciones concretas de esta tecnología. En las empresas hay una necesidad práctica detrás de esa conversación. Incluso con sus procesos bien organizados en Odoo, compartir evidencia con un cliente, proveedor o auditor todavía puede implicar reenviar archivos, confirmar versiones y conciliar registros.</p><p>Por eso MangroveX, con el apoyo y soporte de Manexware, lanza Nexblo. Odoo conserva la operación diaria y Hyperledger Fabric aporta un registro compartido para las transacciones que requieren verificación entre organizaciones. El primer caso de aplicación se enfoca en trazabilidad exportadora y verificación documental.</p></section>
 </main>
 <footer>MangroveX · Con el apoyo y soporte de Manexware</footer>
