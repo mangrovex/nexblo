@@ -518,6 +518,7 @@ const actorNext = document.getElementById('actor-next');
 let actorIndex = 0;
 let actorTimer;
 let followFrame;
+let stationScrollFrame;
 const mobileJourney = matchMedia('(max-width: 42rem)');
 let originalPlayVisible = true;
 let playbackPaused = false;
@@ -681,6 +682,11 @@ function updatePlaybackControls() {
   floatingPlayback.hidden = !mobileJourney.matches || originalPlayVisible || !(playing || playbackPaused || playbackCompleted);
 }
 
+function cancelStationScroll() {
+  if (stationScrollFrame !== undefined) cancelAnimationFrame(stationScrollFrame);
+  stationScrollFrame = undefined;
+}
+
 function stopActorPlayback(paused = false, completed = false) {
   clearInterval(actorTimer);
   actorTimer = undefined;
@@ -688,6 +694,7 @@ function stopActorPlayback(paused = false, completed = false) {
   playbackCompleted = completed;
   if (followFrame !== undefined) cancelAnimationFrame(followFrame);
   followFrame = undefined;
+  cancelStationScroll();
   updatePlaybackControls();
 }
 
@@ -698,6 +705,7 @@ actorPlay.addEventListener('click', () => {
     stopActorPlayback(true);
     return;
   }
+  cancelStationScroll();
   stationInspector.hidden = false;
   if (dotAnimation?.playState === 'paused') {
     dotAnimation.play();
@@ -720,7 +728,23 @@ function moveFromFloatingControl(direction) {
   if (next < 0 || next >= actorSteps.length) return;
   stopActorPlayback(true);
   stationInspector.hidden = false;
-  showActorStep(next);
+  showActorStep(next, false);
+  if (!mobileJourney.matches) return;
+  const card = actorSteps[next].querySelector('.station-button');
+  const start = window.scrollY;
+  const target = Math.max(0, start + card.getBoundingClientRect().top - window.innerHeight * .25);
+  if (reducedMotion.matches) {
+    window.scrollTo({top: target, behavior: 'instant'});
+    return;
+  }
+  const started = performance.now();
+  function scrollToStation(now) {
+    const elapsed = Math.max(0, Math.min(1, (now - started) / 360));
+    const eased = 1 - (1 - elapsed) ** 3;
+    window.scrollTo({top: start + (target - start) * eased, behavior: 'instant'});
+    stationScrollFrame = elapsed < 1 ? requestAnimationFrame(scrollToStation) : undefined;
+  }
+  stationScrollFrame = requestAnimationFrame(scrollToStation);
 }
 floatingPrev.addEventListener('click', () => moveFromFloatingControl(-1));
 floatingNext.addEventListener('click', () => moveFromFloatingControl(1));
