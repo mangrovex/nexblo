@@ -13,6 +13,7 @@
 .integration{margin:1.5rem 0}.integration figcaption{margin-bottom:.75rem;font-weight:700}.pipeline{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.5rem}.pipeline li{position:relative}.pipeline li+li::before{content:'→';position:absolute;left:-1.25rem;top:1.2rem;color:var(--accent)}.pipeline p{margin-bottom:0}.trace{padding-left:1.4rem}.trace li+li{margin-top:.7rem}.outcome{border-inline-start:.3rem solid var(--accent);padding-inline-start:1rem}@media(max-width:48rem){.pipeline{grid-template-columns:1fr}.pipeline li+li::before{content:'↓';left:1.3rem;top:-1.55rem}}
 .demo{margin-top:1.5rem}.demo input,.demo select{display:block;max-width:100%;margin:.35rem 0 .8rem;padding:.5rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:.35rem;font:inherit}.demo button{font:inherit;font-weight:750;border:0;cursor:pointer}.demo :focus-visible{outline:2px solid var(--accent);outline-offset:4px}.demo code{overflow-wrap:anywhere}
 .fabric-event{border:1px solid var(--line);border-radius:.35rem;padding:.55rem .75rem}.fabric-event summary{cursor:pointer;color:var(--ink);font-weight:650}.fabric-event dl{display:grid;grid-template-columns:minmax(8rem,max-content) minmax(0,1fr);gap:.3rem .75rem}.fabric-event dd{margin:0;overflow-wrap:anywhere}.fabric-event dt{font-weight:650}@media(max-width:36rem){.fabric-event dl{grid-template-columns:1fr}.fabric-event dd+dt{margin-top:.45rem}}
+.event-json{margin-top:.75rem;padding-top:.6rem;border-top:1px solid var(--line)}.event-json pre{padding:.75rem;background:var(--bg);border-radius:.35rem;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}.event-json [role="status"]{margin:.5rem 0 0}
 </style>
 <script>
 try {
@@ -68,7 +69,7 @@ try {
       <p>Abre un evento para ver su registro simulado en Hyperledger Fabric. Las organizaciones y los IDs son ficticios.</p>
       <ol class="trace" id="historial-cacao" hidden>
         <li>
-          <details class="fabric-event">
+          <details class="fabric-event" data-event="entrega">
             <summary>5 de octubre · Entrega al exportador</summary>
             <p>Entregó el lote al exportador.</p>
             <dl>
@@ -79,7 +80,7 @@ try {
           </details>
         </li>
         <li>
-          <details class="fabric-event">
+          <details class="fabric-event" data-event="recepcion">
             <summary>6 de octubre · Recepción y registro del certificado</summary>
             <p>Confirmó la recepción en Odoo y registró el certificado de calidad.</p>
             <dl>
@@ -90,7 +91,7 @@ try {
           </details>
         </li>
         <li>
-          <details class="fabric-event">
+          <details class="fabric-event" data-event="despacho">
             <summary>8 de octubre · Despacho al comprador</summary>
             <p>Vinculó el lote con el despacho al comprador.</p>
             <dl>
@@ -103,7 +104,7 @@ try {
       </ol>
       <ol class="trace" id="historial-camaron" hidden>
         <li>
-          <details class="fabric-event">
+          <details class="fabric-event" data-event="cosecha">
             <summary>12 de octubre · Cosecha y traslado refrigerado</summary>
             <p>Registró la cosecha del lote CAM-031 y su traslado refrigerado a la planta.</p>
             <dl>
@@ -114,7 +115,7 @@ try {
           </details>
         </li>
         <li>
-          <details class="fabric-event">
+          <details class="fabric-event" data-event="recepcion_y_congelacion">
             <summary>13 de octubre · Recepción, congelación y registro del certificado</summary>
             <p>Confirmó la recepción en Odoo, registró la congelación y vinculó el certificado de calidad.</p>
             <dl>
@@ -125,7 +126,7 @@ try {
           </details>
         </li>
         <li>
-          <details class="fabric-event">
+          <details class="fabric-event" data-event="despacho">
             <summary>15 de octubre · Despacho y registro de temperatura</summary>
             <p>Vinculó CAM-031 con el despacho y registró una temperatura de −18 °C.</p>
             <dl>
@@ -281,6 +282,48 @@ verification.addEventListener('submit', async event => {
     if (attempt === verificationAttempt) certificateStatus.textContent = 'No se pudo leer o verificar el PDF. Vuelve a intentarlo.';
   }
 });
+for (const [code, lot] of lots) {
+  for (const eventPanel of document.getElementById(lot.history).querySelectorAll('.fabric-event')) {
+    const payload = {
+      lote: code,
+      tipoEvento: eventPanel.dataset.event,
+      fecha: eventPanel.querySelector('time').dateTime,
+      organizacion: eventPanel.querySelector('dd:last-child').textContent.trim(),
+      idTransaccion: eventPanel.querySelector('code').textContent.trim(),
+    };
+    const json = JSON.stringify(payload, null, 2);
+    const details = document.createElement('details');
+    details.className = 'event-json';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Ver JSON';
+    const preview = document.createElement('pre');
+    const codeBlock = document.createElement('code');
+    codeBlock.textContent = json;
+    preview.append(codeBlock);
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'button';
+    copy.textContent = 'Copiar JSON';
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    copy.addEventListener('click', async () => {
+      status.textContent = '';
+      try {
+        await navigator.clipboard.writeText(json);
+        status.textContent = 'JSON copiado.';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(codeBlock);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = 'El JSON está seleccionado. Usa la opción Copiar de tu dispositivo.';
+      }
+    });
+    details.append(summary, preview, copy, status);
+    eventPanel.append(details);
+  }
+}
 demo.hidden = false;
 const requestedLot = new URLSearchParams(window.location.search).get('lote');
 if (requestedLot) {
